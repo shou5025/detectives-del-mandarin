@@ -1,5 +1,5 @@
 <!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Detectives del mandarín · El laberinto zombi</title><meta name="description" content="Practica mandarín con un laberinto en primera persona.">
-<link rel="stylesheet" href="game.css?v=1.0.0">
+<link rel="stylesheet" href="game.css?v=safety1">
 <main>
 <header><div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="7" y="4.5" width="18" height="20" rx="5"/><path d="M8 14h16M12 24l-3 4m11-4 3 4M12 19h.01M20 19h.01"/></svg></div><div><p>DETECTIVES DEL MANDARÍN</p><h1>El laberinto zombi</h1></div></div><div class="headerTools"><button id="ambienceToggle" class="quiet" type="button" aria-pressed="true" aria-label="Sonido de los trenes" title="Sonido de los trenes" hidden>♪</button><button id="pause" class="quiet" hidden>Pausar</button></div></header>
 <section id="titleCard" class="start-screen" aria-label="El laberinto zombi">
@@ -14,6 +14,7 @@
  </div>
  <div id="menuDock" class="menu-dock">
   <div class="menu-meta"><span>HELLO HUAYU 5 <b>·</b> LECCIONES 4 Y 5</span><span>21 zombis <b>·</b> 7 cruces</span></div>
+  <p class="menu-warning" role="note"><strong>Acciones peligrosas. No las imites.</strong> <span lang="zh-Hant">危險動作，請勿模仿</span></p>
   <button class="primary" id="start" type="button">Empezar misión</button>
   <button class="link" id="readGuide" type="button">Cómo jugar</button>
  </div>
@@ -57,7 +58,7 @@
 <div class="bag"><section id="gearPanel"><h3>UTENSILIOS <span>· Toca para lanzar</span></h3><div id="utensils" class="slots"></div></section></div>
 </section>
 </div>
-<footer>Vocabulario: <a target="_blank" rel="noopener noreferrer" href="https://quizlet.com/mx/1131727707/hello-huayu-5-l4-l5-vocabulary-pinyin-flash-cards/">Hello Huayu 5 · Quizlet</a> · <a target="_blank" rel="noopener noreferrer" href="https://quizlet.com/mx/608162001/hello-huayu-5-l4-sentence-flash-cards/">Frases de la lección 4</a> · Versión 1.0 · Grabaciones de voz originales · <a href="audio-clear/foley-credits.txt" target="_blank" rel="noopener">Créditos de efectos</a></footer>
+<footer>Vocabulario: <a target="_blank" rel="noopener noreferrer" href="https://quizlet.com/mx/1131727707/hello-huayu-5-l4-l5-vocabulary-pinyin-flash-cards/">Hello Huayu 5 · Quizlet</a> · <a target="_blank" rel="noopener noreferrer" href="https://quizlet.com/mx/608162001/hello-huayu-5-l4-sentence-flash-cards/">Frases de la lección 4</a> · Versión 1.0.1 · Grabaciones de voz originales · <a href="audio-clear/foley-credits.txt" target="_blank" rel="noopener">Créditos de efectos</a></footer>
 <audio data-train="right" src="sfx/trial-train-pass-v2.mp3" preload="auto" hidden></audio>
 <audio data-train="left" src="sfx/trial-train-pass-v2.mp3" preload="auto" hidden></audio>
 <audio id="voice" preload="none" hidden></audio>
