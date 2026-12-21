@@ -1,3 +1,4 @@
+import {buildJunctionDrips} from './junction-drips.mjs?v=1';
 import {stationLight} from './station-light.mjs?v=3';
 import {buildOpeningStage,makeStationCladding} from './opening-stage.mjs?v=column-width1';
 import {platformArt} from './platform-art.mjs?v=column-width1';
@@ -241,6 +242,7 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
 
 
  const junctionEffects=set.junctionEffects(concourse);
+ const updateDrips=buildJunctionDrips(concourse,{T,add,tex});
  const rat=group(concourse);
  const fur=mat('#655b61',.86),headFur=mat('#776973',.80),feetMat=mat('#af818e',.86),nose=mat('#322937',.72);
  const eyeDot=mat('#201c29',.44), glint=glow('#cab8b5',.21);
@@ -317,7 +319,7 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
    for(let i=0;i<3;i++)box(bay,.051,.69,.051,side*.84,.50+.445*i,-.60-1.09*i,C.steel);
   }
  }
- return {metro,stairs,concourse,hub,stairBays,stairSpread,updateJunction,
+ return {metro,stairs,concourse,hub,stairBays,stairSpread,updateJunction,updateDrips,
    update(travel,time,cinema=null){
     const t=((travel*2.85)%length+length)%length;
     modules.forEach((part,k)=>part.position.z=t-length*k-1);

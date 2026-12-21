@@ -48,7 +48,7 @@ const playScene=viewport.parentElement,menuScene=$('menuScene');
 const isMenu=()=>phase==='home'||phase==='intro';
 let lastMenuDraw=-1, introDue=Infinity,introLeft=3000;
 let world=null;
-import('./world.mjs?v=station-light3').then(({createWorld})=>{
+import('./world.mjs?v=junction-drip1').then(({createWorld})=>{
  try { world=createWorld(viewport,$('landmarks')); }
  catch { viewport.classList.remove('render3d'); }
 }).catch(()=>{});
@@ -467,6 +467,7 @@ function sync(){
 function messageText(label,title){$('phaseLabel').textContent=label;$('prompt').textContent=title;$('prompt').lang='es-MX';$('translation').textContent=''}
 function clearSlots(){Object.values(btns).forEach(b=>b.classList.remove('good','bad'))}
 function home(){
+ missed.clear();showEndReview();
  introDue=Infinity;introLeft=3000;syncMenuSound();
  stopAudio();stopEffect();silenceZombie();fightCluePending=false;clearReview();clearDamage();phase='home';paused=false;health=maxHP;hits=branches=mistakes=0;current=null;travel=0;nudge=0;shot=null;foodTarget=landmarkTarget=null;pendingEvents=[];clearSlots();
  messageText('TU MISIÓN','Abre camino con tus palabras.');notice('Sin sangre. Solo zombis de caricatura y palabras en chino.');sync();
@@ -496,6 +497,7 @@ function openIntro(run){
 }
 function returnFromIntro(){if(phase!=='intro')return;home();$('start').focus({preventScroll:true});}
 function start(){
+ missed.clear();
  if(railEnabled&&!menuArmed)armMenu();
  stopAudio();stopEffect();silenceZombie();fightCluePending=false;clearReview();clearDamage();phase='walk';paused=false;health=maxHP;hits=branches=mistakes=0;current=lastGear=null;gearDeck=[];directionDeck=[];lastDirectionId=null;foodDeck=[];foodTarget=landmarkTarget=null;pendingEvents=[];nextLandmark=landmarkInterval();shot=null;nudge=0;clearSlots();
  if(opening){
@@ -516,6 +518,7 @@ function attack(w,b){
  answerEffect(w===current,w[0]);
  gear.forEach(w=>btns[w[0]].classList.remove('bad'));
  if(w!==current){
+  recordMiss('gear',current);
   mistakes++;b.classList.add('bad');notice('Ese no es. Perdiste un corazón. ¡Inténtalo otra vez!','bad');
   loseHeart();
   return;
@@ -574,6 +577,7 @@ function chooseLandmark(w,b){
  if(paused||phase!=='landmark')return;
  clearSlots();answerEffect(w===landmarkTarget);
  if(w!==landmarkTarget){
+  recordMiss('landmark',landmarkTarget);
   b.classList.add('bad');mistakes++;
   if(!loseHeart())notice('Objeto incorrecto. Perdiste un corazón. Escucha o lee la pista de nuevo.','bad');
   return;
@@ -593,6 +597,7 @@ function chooseFood(w,b){
   result=health<maxHP?'¡Recuperaste un corazón!':'¡Correcto! Ya tienes la vida completa.';
   health=Math.min(maxHP,health+1);
  }else{
+  recordMiss('food',foodTarget);
   b.classList.add('bad');btns[foodTarget[0]].classList.add('good');
   const lost=Math.random()<foodDamageChance;
   if(lost&&loseHeart()){
@@ -635,7 +640,7 @@ function chooseDirection(d,b){
  const heard=d.id===direction.id&&directionClue?.active?directionClue:null;
  answerEffect(d.id===direction.id,undefined,!!heard);
  if(!heard)directionClue=null;
- if(d.id!==direction.id){mistakes++;if(loseHeart())return;$('mapNotice').textContent='Perdiste un corazón. Mira la flecha e intenta de nuevo.';$('mapNotice').className='bad';return}
+ if(d.id!==direction.id){recordMiss('direction',direction);mistakes++;if(loseHeart())return;$('mapNotice').textContent='Perdiste un corazón. Mira la flecha e intenta de nuevo.';$('mapNotice').className='bad';return}
  branches++;nudge=d.id==='left'?-1:d.id==='right'?1:d.id==='back'?1.7:0;nudgeAt=clock;
  phase='route';age=0;timer=1.20;
  messageText('CONEXIÓN CORRECTA',d.zh);
@@ -646,12 +651,47 @@ function chooseDirection(d,b){
  if(heard){caption.holdForVoice=true;heard.caption=caption}
  sync();
 }
+// Session-only review: keep the intended answers, not the distractors.
+const missed = new Map();
+function recordMiss(type,target){
+ const id=type==='direction'?'dir-'+target.id:type==='gear'?target[0]+'-male':type==='landmark'?'sys-'+target[0]:target[0];
+ const zh=type==='direction'?target.zh:type==='landmark'?target[4]:target[1];
+ const es=type==='direction'?target.es:id==='sys-lamp'?'¡Mira al frente, hay una lámpara!':target[3];
+ const previous=missed.get(id);
+ // Put the most recent miss last; ties are shown most recent first.
+ missed.delete(id);
+ missed.set(id,{id,zh,es,count:(previous?.count??0)+1});
+}
+function reviewItems(){
+ return [...missed.values()].reverse().sort((a,b)=>b.count-a.count).slice(0,3);
+}
+function showEndReview(){
+ const list=$('missedList'), entries=reviewItems();
+ $('missedReview').hidden=!entries.length;
+ $('missedStatus').textContent='';
+ list.replaceChildren();
+ for(const {id,zh,es} of entries){
+  const row=document.createElement('li'), text=document.createElement('div'),
+        hanzi=document.createElement('strong'), translation=document.createElement('span'),
+        listen=document.createElement('button');
+  hanzi.lang='zh-Hant';hanzi.textContent=zh;
+  translation.lang='es-MX';translation.textContent=es;
+  listen.type='button';listen.className='quiet';listen.textContent='Oír';
+  listen.setAttribute('aria-label','Oír en mandarín: '+es);
+  listen.onclick=()=>{
+   if(phase!=='end')return;
+   const status=$('missedStatus');status.textContent='';
+   speak(id,()=>{status.textContent='No se pudo reproducir el audio. Intenta de nuevo.'},zh);
+  };
+  text.append(hanzi,translation);row.append(text,listen);list.append(row);
+ }
+}
 function end(win){
  phase='end';paused=false;stopAudio();silenceZombie();clearReview();$('endTitle').textContent=win?(opening?'Fin del prólogo':'¡Encontraste la salida!'):'Te quedaste sin vida';
  $('endMandarin').hidden=!win;
  if(win)speak('sys-win',null,'你們成功了。');
  $('endStats').textContent=hits+' de '+goal+' zombis ahuyentados · '+branches+' de '+totalBranches+' cruces resueltos.'+(win?(opening?' Probaste el nuevo andén.':''):' Puedes volver a intentarlo.');
- messageText('FIN DE LA MISIÓN',win?'¡Buen trabajo!':'¿Otro intento?');notice(win?'Misión completa.':'Escucha cada pista antes de elegir. Puedes volver a oírla con el botón Oír.',win?'good':'');sync();$('again').focus({preventScroll:true});
+ messageText('FIN DE LA MISIÓN',win?'¡Buen trabajo!':'¿Otro intento?');notice(win?'Misión completa.':'Escucha cada pista antes de elegir. Puedes volver a oírla con el botón Oír.',win?'good':'');showEndReview();sync();$('endTitle').focus({preventScroll:true});
 }
 function togglePause(){
  if(phase==='home'||phase==='end')return;

@@ -271,3 +271,75 @@ main:has(#titleCard:not([hidden]))>header{display:none}
 
 /* Grade the 3D picture only: all UI, captions and feedback retain their colors. */
 .viewport canvas{filter:brightness(.80) contrast(1.11) saturate(1.08)}
+
+/* Readable, thumb-friendly controls without adding a row to the playfield. */
+.in-game .brand h1{font-size:clamp(1.12rem,5vw,1.8rem)}
+.in-game .brand p,.in-game .eyebrow{font-size:clamp(.82rem,2.6vw,.98rem);letter-spacing:.05em}
+#pause,#ambienceToggle{font-size:1.3rem}
+.hud span{font-size:clamp(.91rem,3.65vw,1.12rem);padding:6px clamp(4px,1.5vw,9px)}
+.hud #hearts{letter-spacing:0}
+#routeLine{top:46px}
+.threat{font-size:.93rem}
+.clue h2{font-size:clamp(1.16rem,5vw,1.65rem);line-height:1.16}
+.clueActions button{font-size:1.02rem;padding-inline:clamp(8px,2vw,14px)}
+#translation,#message{font-size:clamp(.98rem,3.9vw,1.12rem);line-height:1.23}
+#utensils .slot{min-height:clamp(60px,10dvh,86px);padding:1px}
+#utensils .slot svg{display:block;width:97%;height:clamp(52px,9dvh,80px)}
+.supplyPanel{width:min(calc(100% - 14px),510px);padding:clamp(8px,2.4vw,15px)}
+#foodPanel h3{font-size:clamp(.95rem,3.9vw,1.15rem);margin-bottom:8px}
+#food{gap:clamp(6px,2vw,10px)}
+#food .slot{min-height:clamp(76px,15dvh,121px)}
+#food .slot svg{display:block;width:97%;height:clamp(66px,13.5dvh,105px)}
+.chestButton span{font-size:1.12rem}
+.mapcard{width:min(100%,555px)}
+.mapcard h2{font-size:clamp(1.45rem,6vw,2rem);margin:6px 0}
+.mapcard p,.card .link,.card .primary{font-size:1rem}
+.maparrow{width:clamp(68px,19vw,86px);padding:5px}
+.maparrow svg{max-height:54px}
+.maparrow span{font-size:.96rem}
+.directions{gap:clamp(7px,2vw,12px)}
+.directions button{min-height:clamp(60px,11dvh,83px);padding:7px 6px;font-size:clamp(1.26rem,5.35vw,1.8rem);line-height:1.24;overflow-wrap:anywhere}
+#readGuide,.menu-warning,.intro-steps li,.intro-hearts{font-size:1rem}
+#start{font-size:1.2rem}
+@media(max-width:360px){
+ .in-game .brand{gap:5px}
+ .in-game .brand p{letter-spacing:0}
+ .in-game .logo{width:29px;height:34px}
+ .in-game .logo svg{width:24px}
+}
+@media(max-height:430px) and (orientation:landscape){
+ #utensils .slot{min-height:51px}
+ #utensils .slot svg{height:46px}
+ #food .slot{min-height:64px}
+ #food .slot svg{height:55px}
+ .overlay:has(.mapcard:not([hidden])){padding-top:30px}
+ .mapcard{padding-block:7px}
+ .mapcard h2,.mapcard p{margin-block:3px}
+ .maparrow{width:61px;margin-block:2px}
+ .maparrow svg{max-height:33px}
+ .directions button{min-height:44px;font-size:1.26rem}
+}
+@media (orientation:portrait),(min-height:431px){
+ .opening-preview.in-game .game:has(.viewport:is([data-phase="walk"],[data-phase="fight"],[data-phase="hit"])) .controls{
+  block-size:clamp(172px,25svh,201px)
+ }
+}
+
+/* End-of-mission review; never overlays active questions. */
+#endCard:has(#missedReview:not([hidden])){width:min(100%,500px)}
+.overlay:has(#endCard:not([hidden])){padding:8px}
+#endCard h2:focus{outline:none}
+#endCard #endStats{font-size:1rem;line-height:1.25}
+#missedReview{margin:12px 0 8px;border-top:1px solid #78948e70;padding-top:9px;text-align:left}
+#missedTitle{margin:0 0 7px;color:var(--teal);font-size:1.05rem}
+#missedList{display:grid;gap:6px;list-style:none;margin:0;padding:0}
+#missedList li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 8px;background:#102839;border:1px solid #587785;border-radius:10px}
+#missedList strong,#missedList span{display:block;overflow-wrap:anywhere}
+#missedList strong{font-size:clamp(1.15rem,5vw,1.48rem);line-height:1.22;color:#fff0c7}
+#missedList span{font-size:.97rem;line-height:1.2;color:var(--muted);margin-top:2px}
+#missedList button{min-width:50px}
+#missedStatus:empty{display:none}
+@media(max-height:430px) and (orientation:landscape){
+ #endCard:has(#missedReview:not([hidden])){width:min(100%,690px)}
+ #missedList{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+}

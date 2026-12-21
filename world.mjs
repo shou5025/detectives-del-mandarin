@@ -1,7 +1,7 @@
 import {buildStairAir} from './stair-air.mjs?v=gust2';
 import {setupWater} from './water-surface.mjs?v=water3';
 import * as T from './vendor/three.module.min.js';
-import {buildMetro} from './metro.mjs?v=station-light3';
+import {buildMetro} from './metro.mjs?v=junction-drip1';
 import {MeshCanvasRenderer} from './software-world.mjs?v=water4';
 
 export function createWorld(viewport, landmarkLayer){
@@ -322,7 +322,10 @@ export function createWorld(viewport, landmarkLayer){
    metro.concourse.visible=junction;
    if(junction&&junctionStart===null)junctionStart=s.clock;
    if(!junction)junctionStart=null;
-   const ratOn=junction&&metro.updateJunction(Math.max(0,s.clock-junctionStart),s.reduced);
+   const junctionTime=junction?Math.max(0,s.clock-junctionStart):0;
+   const leak=junction?metro.updateDrips(junctionTime,s.reduced):'idle';
+   if(viewport.dataset.leak!==leak)viewport.dataset.leak=leak;
+   const ratOn=junction&&metro.updateJunction(junctionTime,s.reduced);
    if(viewport.dataset.rat!==(ratOn?'running':'hidden'))viewport.dataset.rat=ratOn?'running':'hidden';
    metro.stairs.visible=landmark;
    if(metro.metro.visible)metro.update(s.travel,s.reduced?0:s.railTime,cine?{time:s.clock,reduced:s.reduced}:null);
