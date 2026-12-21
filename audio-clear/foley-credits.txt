@@ -1,0 +1,18 @@
+Real recorded foley. The files in sfx/ have been trimmed, faded and level-matched.
+The utensil files mix the field recordings with our original two-note answer chime.
+
+Zombie entrance: "Zombie Vocals - Grunts.wav" by lolamadeus
+https://freesound.org/people/lolamadeus/sounds/181068/
+Plate: "Plate Break 3.wav" by jc.sg
+https://freesound.org/people/jc.sg/sounds/565640/
+Fork: "Ceramic Tink" by OwlStorm
+https://freesound.org/people/OwlStorm/sounds/209014/
+Knife air movement: "SWOSH 27" by qubodup
+https://freesound.org/people/qubodup/sounds/60014/
+Spoon: "drop spoon.wav" by Federico_Casazza
+https://freesound.org/people/Federico_Casazza/sounds/504601/
+Cup: "Setting Down Cup" by Nightflame
+https://freesound.org/people/Nightflame/sounds/397600/
+
+All recordings above are published under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
