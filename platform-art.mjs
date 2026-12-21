@@ -184,6 +184,6 @@ export function platformArt(metro,{T,tex,add,box,group,decal,mat,glow,water}){
    for(const {m,x,z,i} of wisps)m.position.set(x+.31*Math.sin(t*.58+i),.46+.064*Math.sin(t*.33+i),z+.31);
   };
  }
- return {decorate,motion,junctionEffects};
+ return {decorate,motion,junctionEffects,wallMaterial:walls};
 
 }

@@ -215,3 +215,56 @@ main:has(#titleCard:not([hidden]))>header{display:none}
 .viewport[data-phase="gate"] #reviewText .review-zh{white-space:nowrap}
 
 .menu-warning{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 10px;margin:0 0 10px;padding:7px 9px;border:1px solid #ad7947;border-radius:8px;background:#302719;color:#ffe4b0;font-size:.875rem;line-height:1.3;text-align:center}
+.opening-preview .menu-title h1{animation:none;letter-spacing:-.06em;text-shadow:0 .035em #a47242,0 .065em #54352f,0 .10em .14em #000b}
+.opening-preview .menu-title p{font-size:clamp(.97rem,2.9vw,1.24rem)}
+.opening-preview .menu-stage{height:clamp(280px,60svh,570px)}
+.opening-preview .menu-dock{border-color:#98805a;background:linear-gradient(143deg,#192d3c,#102033 72%)}
+.opening-preview #menuScene>.viewport{animation:none}
+.opening-preview .viewport::before{background:radial-gradient(ellipse at 51% 49%,transparent 49%,#080f24a8 113%),linear-gradient(178deg,#24213c56,transparent 28%,transparent 80%,#11172761)}
+#openingMark{display:none;position:absolute;z-index:2;left:clamp(12px,4vw,35px);bottom:clamp(12px,5vh,47px);pointer-events:none;align-items:center;gap:10px;padding:8px 11px;border-left:2px solid #ffc87d;color:#ffdfab;background:linear-gradient(90deg,#101c2df0,#102538af);text-shadow:0 1px #040e1a;font-weight:900;font-size:clamp(1rem,3.7vw,1.60rem);letter-spacing:.115em}
+#openingMark b{display:grid;place-items:center;width:1.9em;aspect-ratio:1;background:#e4ab61;border-radius:5px;color:#162538;text-shadow:none}
+#openingMark small{display:block;color:#d0e3e8;font-size:.63em;letter-spacing:.21em}
+.in-game .viewport[data-phase="walk"] #openingMark:not([hidden]){display:flex;animation:station-card .4s ease-out}
+@keyframes station-card{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:570px){.opening-preview .menu-stage{height:clamp(244px,52svh,420px)}}
+@media(prefers-reduced-motion:reduce){.in-game .viewport[data-phase="walk"] #openingMark{animation:none}}
+
+/* The world projection must not resize when the first clue and gear arrive. */
+@media (orientation:portrait),(min-height:431px){
+ .opening-preview.in-game .game:has(.viewport:is([data-phase="walk"],[data-phase="fight"],[data-phase="hit"])) .controls{
+  block-size:clamp(154px,20svh,174px);overflow-y:auto;overscroll-behavior:contain
+ }
+}
+@media (max-width:570px) and (orientation:portrait){
+ .opening-preview.in-game .game:has(.viewport:is([data-phase="walk"],[data-phase="fight"],[data-phase="hit"])) .controls{
+  block-size:clamp(160px,24svh,184px)
+ }
+}
+
+/* Brief, non-interactive feedback in front of the scene, including the open map. */
+#impactVisual{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none}
+.impact-rat{position:absolute;left:clamp(54%,66%,74%);top:60%;width:clamp(105px,32%,290px);overflow:visible;filter:drop-shadow(0 10px 16px #110a23aa);animation:rat-leap .66s both;transform-origin:47% 56%}
+@keyframes rat-leap{
+ 0%{opacity:0;transform:translate(-105%,60%) scale(.14) rotate(-26deg)}
+ 14%{opacity:1}
+ 43%{opacity:1;transform:translate(-47%,-86%) scale(1.3) rotate(9deg);animation-timing-function:ease-in}
+ 60%{opacity:1;transform:translate(-39%,-66%) scale(1.34) rotate(17deg)}
+ 100%{opacity:0;transform:translate(6%,46%) scale(.88) rotate(28deg)}
+}
+.impact-bat{position:absolute;left:var(--x);top:var(--y);width:clamp(35px,17%,var(--w));color:#211930;opacity:0;animation:bat-rush .72s var(--delay) ease-out both;filter:drop-shadow(0 2px 3px #11081c8a)}
+.impact-bat svg{display:block;overflow:visible;fill:currentColor;stroke:#6d5a7f;stroke-width:1.9;stroke-linejoin:round}
+.impact-bat .wing{transform-box:view-box;transform-origin:50% 61%;animation:bat-wings .115s var(--delay) alternate infinite ease-in-out}
+.impact-bat .bat-body{stroke:#9d859b;stroke-width:1.5}
+@keyframes bat-rush{
+ 0%{transform:translate(-50%,-30%) scale(.15);opacity:0}
+ 16%{opacity:1}
+ 69%{opacity:.92}
+ 100%{transform:translate(var(--dx),var(--dy)) scale(1.55) rotate(var(--tilt));opacity:0}
+}
+@keyframes bat-wings{from{transform:scaleY(.26)}to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){#impactVisual{display:none}}
+.impact-roach{position:absolute;left:114%;top:113%;width:clamp(126px,28%,288px);transform-origin:50% 50%;filter:drop-shadow(0 1px 2px #12080dcc)}
+.roach-step,.roach-feelers{transform-box:view-box;transform-origin:50% 50%;animation:roach-stride .078s alternate infinite ease-in-out}
+.roach-step.step-b{animation-direction:alternate-reverse}
+.roach-feelers{transform-origin:67% 50%;animation-duration:.125s}
+@keyframes roach-stride{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}

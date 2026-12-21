@@ -41,12 +41,14 @@ if('ResizeObserver' in window)new ResizeObserver(resizeScene).observe(canvas);
 else window.addEventListener('resize',resizeScene);
 resizeScene();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const opening=false;
+
 const viewport=canvas.parentElement;
 const playScene=viewport.parentElement,menuScene=$('menuScene');
 const isMenu=()=>phase==='home'||phase==='intro';
 let lastMenuDraw=-1, introDue=Infinity,introLeft=3000;
 let world=null;
-import('./world.mjs?v=wallsign1').then(({createWorld})=>{
+import('./world.mjs?v=station-webs1').then(({createWorld})=>{
  try { world=createWorld(viewport,$('landmarks')); }
  catch { viewport.classList.remove('render3d'); }
 }).catch(()=>{});
@@ -54,17 +56,17 @@ function renderWorld(){
  if(!world)return false;
  if(isMenu()){
   const time=reduced ? .42 :clock-railZero;
-  try{return world.render({phase:'attract',clock:time,railTime:time,age:0,travel:0,turn:0,advance:0,paused:false,reduced})}
+  try{return world.render({phase:'attract',clock:time,railTime:time,age:0,travel:0,turn:0,advance:0,paused:false,reduced,opening})}
   catch {world=null;viewport.classList.remove('render3d');return false;}
  }
  const advance=Math.min(1,age/limit);
  const turn=nudge*Math.max(0,1-(clock-nudgeAt)/.9);
  if(shot&&shot.approach===undefined)shot.approach=(shot.size-.63)/2.20;
- try{return world.render({phase,clock,railTime:clock-railZero,age,travel,turn,shot,advance,paused,reduced,direction:direction?.id,stairSide})}
+ try{return world.render({phase,clock,railTime:clock-railZero,age,travel,turn,shot,advance,paused,reduced,direction:direction?.id,stairSide,opening,zombieRush:zombieRush()})}
  catch {world=null;viewport.classList.remove('render3d');return false;}
 }
 
-const limit=18, maxHP=5, goal=21, gateInterval=3, totalBranches=goal/gateInterval;
+const limit=18, maxHP=5, goal=opening?3:21, gateInterval=3, totalBranches=goal/gateInterval;
 const audio=$('voice');let audioSerial=0, spoken;
 // Decode once, then start tracks on the audio clock unlocked by the Start button.
 const railToggle=$('ambienceToggle');
@@ -79,6 +81,39 @@ const railBytes=fetch(tracks[0].el.getAttribute('src')).then(r=>{
  return r.arrayBuffer();
 }).catch(()=>null);
 const menuSound=$('menuSound');
+const music=$('music');
+let musicArmed=false,musicWanted=false,musicNode=null,musicGain=null,musicMix='';
+function armMusic(){
+ if(!railEnabled)return;
+ musicArmed=true;
+ updateMusic(true);
+}
+function updateMusic(retry=false){
+ const play=musicArmed&&railEnabled&&!paused&&phase!=='end'&&!document.hidden;
+ const mix=play?(voicePriority?'ducked':'background'):'off';
+ if(mix!==musicMix||(!musicGain&&play&&railContext?.state==='running'&&!musicNode)){
+  musicMix=mix;
+  music.dataset.mix=mix;
+  // The file is mastered quietly for browsers that ignore element volume.
+  // Use the audio context for smooth extra ducking where available.
+  if(play&&!musicNode&&railContext?.state==='running'){
+   try{
+    musicGain=railContext.createGain();
+    musicGain.gain.value=voicePriority?.38:1;
+    musicNode=railContext.createMediaElementSource(music);
+    musicNode.connect(musicGain);musicGain.connect(railContext.destination);
+    music.volume=1;
+   }catch{musicGain=null}
+  }
+  if(musicGain)musicGain.gain.setTargetAtTime(voicePriority?.38:1,railContext.currentTime,voicePriority?.022:.12);
+  else music.volume=voicePriority?.38:1;
+ }
+ if(play!==musicWanted||retry){
+  musicWanted=play;
+  if(play){if(music.paused)music.play().catch(()=>{});}
+  else if(!music.paused)music.pause();
+ }
+}
 const menuGrowlBytes=fetch('sfx/trial-zombie.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 let menuGrowl=null,menuGrowlDecode=null,menuGrowlSource=null,nextMenuGrowl=0;
 function syncMenuSound(){
@@ -92,7 +127,7 @@ function armMenu(){
 }
 menuSound.onclick=()=>{
  railEnabled=!railEnabled;
- if(railEnabled){if(!menuArmed)armMenu();unlockRail();nextMenuGrowl=clock+.7}
+ if(railEnabled){if(!menuArmed)armMenu();unlockRail();armMusic();nextMenuGrowl=clock+.7}
  syncMenuSound();updateRail();
 };
 function menuRoar(){
@@ -135,6 +170,7 @@ function silenceTrack(track){
  track.pass=-1;
 }
 function updateRail(){
+ updateMusic();
  const platform=['walk','fight','hit','chest','chestOpening','supply','supplyDone'].includes(phase);
  const active=railEnabled&&(platform||(isMenu()&&menuArmed))&&!paused&&!document.hidden;
  const level=active?(voicePriority ? .60 : .88):0;
@@ -165,7 +201,7 @@ function updateRail(){
 }
 railToggle.onclick=()=>{
  railEnabled=!railEnabled;syncMenuSound();
- if(railEnabled)unlockRail();
+ if(railEnabled){unlockRail();armMusic()}
  updateRail();
 };
 const sounds={right:$('fxRight'),wrong:$('fxWrong')};
@@ -207,16 +243,95 @@ function flashDamage(){
   {opacity:.96},{opacity:.76,offset:.28},{opacity:0}
  ],{duration:reduced?460:385,easing:'ease-out'});
 }
-function clearDamage(){damageMotion?.cancel();shakeMotion?.cancel();lastDamage=lastShake=-10;}
+const impactVisual=$('impactVisual');
+const impactKindByPhase={fight:'zombie',map:'rat',landmark:'bats',supplyDone:'roach'};
+const impactDuration={zombie:.58,rat:.66,bats:.99,roach:1.64};
+let impact=null;
+const ratArt=`<svg class="impact-rat" viewBox="0 0 220 173" focusable="false"><defs><linearGradient id="ratCoat" x2=".8" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#a9a0ab"/><stop offset="1" stop-color="#524656"/></linearGradient></defs>
+ <path d="M163 104q53 11 45-31-4-22 6-32" fill="none" stroke="#8a646e" stroke-width="9" stroke-linecap="round"/>
+ <ellipse cx="115" cy="96" rx="61" ry="45" fill="#564959" stroke="#282435" stroke-width="4"/>
+ <path d="M55 123q-20 1-26 14t12 15l30-12m62-9q26-1 35 13t-13 14l-36-15" fill="#ad7c84" stroke="#594553" stroke-width="4" stroke-linecap="round"/>
+ <path d="M52 78Q26 74 26 49q2-25 22-26 28-1 34 36m26 0q5-35 32-36 20 1 22 26 0 25-27 29" fill="#837582" stroke="#352d40" stroke-width="5"/>
+ <path d="M40 61q-12-13 0-26 13-9 26 19m80 7q12-13 0-26-13-9-26 19" fill="#c6929b"/>
+ <path d="M44 102q-4-24 16-42 15-14 34-14t33 14q22 20 16 44-9 22-49 36-38-13-50-38Z" fill="url(#ratCoat)" stroke="#362e42" stroke-width="4"/>
+ <path d="M55 112q14-21 39-21t40 20q-10 19-40 27-29-9-39-26" fill="#aaa0a5"/>
+ <ellipse cx="70" cy="87" rx="9" ry="11" fill="#241b2d"/><ellipse cx="119" cy="87" rx="9" ry="11" fill="#241b2d"/>
+ <circle cx="67" cy="83" r="3" fill="#fff0dd"/><circle cx="116" cy="83" r="3" fill="#fff0dd"/>
+ <path d="M85 117h19v9q-8 8-18 0z" fill="#f5e4bd"/><path d="M94 119v9" stroke="#987e74" stroke-width="1.5"/>
+ <path d="M84 108q10-7 21 0-2 11-10 11t-11-11" fill="#513344"/>
+ <path d="M69 105 28 93m40 20-45-2m96-6 40-12m-39 20 45-2" fill="none" stroke="#e6cad0" stroke-width="2" stroke-linecap="round"/>
+ </svg>`;
+const roachArt=`<svg class="impact-roach" viewBox="0 0 205 104" focusable="false">
+ <defs><linearGradient id="roach-shell" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#b6754e"/><stop offset=".44" stop-color="#73412d"/><stop offset="1" stop-color="#3e231e"/></linearGradient></defs>
+ <ellipse cx="95" cy="54" rx="56" ry="23" fill="#140b19" opacity=".20"/>
+ <g fill="none" stroke="#4a2822" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path class="roach-step step-a" d="M60 43 47 25 20 18M83 61 63 76 37 85M108 43 125 22 133 9"/>
+  <path class="roach-step step-b" d="M60 61 49 77 21 87M83 43 63 26 35 18M108 61 126 80 147 88"/>
+ </g>
+ <g class="roach-feelers" fill="none" stroke="#8f5438" stroke-width="2.8" stroke-linecap="round">
+  <path d="M133 48q25-23 61-21M132 56q28 22 63 18"/>
+ </g>
+ <path d="M32 52q2-21 35-28 40-8 61 13 12 12 5 25-11 22-64 17-33-4-37-27z" fill="url(#roach-shell)" stroke="#332026" stroke-width="3.3"/>
+ <path d="M39 50q36-5 77 2m-63-14q-4-4-5-7m16 32-8 11m19-11-4 15m15-15-1 16m17-19 2 12m-43-35q24-11 47-5" fill="none" stroke="#d39769" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+ <path d="M109 35q19-7 30 8 7 11 0 20-9 11-29 7l8-18z" fill="#a46444" stroke="#4a2c27" stroke-width="3"/>
+ <path d="M135 45q12-4 16 7-4 10-16 5" fill="#583527" stroke="#362329" stroke-width="2.5"/>
+ <circle cx="144" cy="49" r="1.8" fill="#231a23"/><circle cx="144" cy="55" r="1.8" fill="#231a23"/>
+ </svg>`;
+const batArt=`<svg viewBox="0 0 120 72" focusable="false"><g class="wing"><path d="M61 47Q30 5 1 11q10 9 10 27 7-8 16-3t10 16q8-6 18-1Z"/></g><g class="wing"><path d="M59 47q31-42 60-36-10 9-10 27-7-8-16-3t-10 16q-8-6-18-1Z"/></g><path class="bat-body" d="m50 42 2-11 6 7 4 0 5-8 2 12q6 13-9 17-14-4-10-17Z"/>
+ <path d="M56 46h1m6 0h1" fill="none" stroke="#f8d38c" stroke-width="2" stroke-linecap="round"/></svg>`;
+function clearImpact(){
+ if(!impact)return;
+ impact=null;delete viewport.dataset.impact;
+ impactVisual.hidden=true;impactVisual.replaceChildren();
+}
+function playImpact(){
+ const kind=impactKindByPhase[phase];
+ if(reduced||!kind||impact)return;
+ impact={kind,start:clock};
+ viewport.dataset.impact=kind;
+ if(kind==='rat'){
+  impactVisual.innerHTML=ratArt;impactVisual.hidden=false;
+ }else if(kind==='roach'){
+  impactVisual.innerHTML=roachArt;impactVisual.hidden=false;
+  const bug=impactVisual.firstElementChild;
+  const {width,height}=impactVisual.getBoundingClientRect();
+  // Normalized lens-space path, with the head pointing along the local tangent.
+  const path=Array.from({length:49},(_,i)=>{
+   const t=i/48, k=2*Math.PI, wave=Math.sin(k*t), slope=k*Math.cos(k*t);
+   const x=1.14-1.33*t+.11*wave, y=1.13-1.35*t-.155*wave;
+   const heading=Math.atan2((-1.35-.155*slope)*height,(-1.33+.11*slope)*width);
+   return {left:x*100+'%',top:y*100+'%',transform:`translate(-50%,-50%) rotate(${heading}rad)`};
+  });
+  bug.animate(path,{duration:1580,easing:'linear',fill:'both'});
+ }else if(kind==='bats'){
+  const swarm=Array.from({length:13},(_,i)=>{
+   const side=i%2?1:-1, step=(i*7)%13;
+   return `<div class="impact-bat" style="--x:${27+step*3.8}%;--y:${35+(i*13)%35}%;--dx:${side*(95+step*20)}%;--dy:${-75-(i*11)%120}%;--delay:${i*21}ms;--w:${49+(i*17)%82}px;--tilt:${side*(7+step*2)}deg">${batArt}</div>`;
+  });
+  impactVisual.innerHTML=swarm.join('');impactVisual.hidden=false;
+ }
+}
+function zombieRush(){
+ if(impact?.kind!=='zombie')return 0;
+ const elapsed=clock-impact.start;
+ const reach=Math.min(1,elapsed/.145);
+ const retreat=Math.max(0,Math.min(1,(elapsed-.225)/.355));
+ return (1-(1-reach)**3)*(1-retreat*retreat*(3-2*retreat));
+}
+function clearDamage(){clearImpact();damageMotion?.cancel();shakeMotion?.cancel();lastDamage=lastShake=-10;}
 
-function stopEffect(){if(fxPlaying){fxPlaying.pause();fxPlaying=null}}
+function stopEffect(){if(fxPlaying){fxPlaying.pause();fxPlaying=null}if(opening){sounds.right.pause()}}
 function answerEffect(right,utensil,keepVoice=false){
  // Feedback is independent of the Mandarin track and always starts on the tap/key action.
  if(!keepVoice)stopAudio();silenceZombie();
  stopEffect();
  fxPlaying=right?(utensilSounds[utensil]||sounds.right):sounds.wrong;
  try{fxPlaying.currentTime=0;fxPlaying.play()?.catch(()=>{})}catch{}
- if(!right)flashDamage();
+ if(opening&&right&&fxPlaying!==sounds.right){
+  try{sounds.right.volume=.48;sounds.right.currentTime=0;sounds.right.play()?.catch(()=>{})}catch{}
+ }
+ if(right)clearImpact();
+ else { flashDamage();playImpact(); }
 }
 
 let phase='home', paused=false, health=maxHP, hits=0, branches=0, mistakes=0;
@@ -321,6 +436,7 @@ function counts(){
 }
 function sync(){
  const atStart=isMenu(),introducing=phase==='intro';
+ $('openingMark').hidden=!opening||phase!=='walk'||hits>0||health<maxHP;
  const holder=atStart?menuScene:playScene;
  if(viewport.parentElement!==holder){holder.prepend(viewport);lastMenuDraw=-1;}
  $('menuTitle').hidden=introducing;$('menuDock').hidden=introducing;
@@ -382,9 +498,13 @@ function returnFromIntro(){if(phase!=='intro')return;home();$('start').focus({pr
 function start(){
  if(railEnabled&&!menuArmed)armMenu();
  stopAudio();stopEffect();silenceZombie();fightCluePending=false;clearReview();clearDamage();phase='walk';paused=false;health=maxHP;hits=branches=mistakes=0;current=lastGear=null;gearDeck=[];directionDeck=[];lastDirectionId=null;foodDeck=[];foodTarget=landmarkTarget=null;pendingEvents=[];nextLandmark=landmarkInterval();shot=null;nudge=0;clearSlots();
+ if(opening){
+  for(const track of tracks)silenceTrack(track);
+  railZero=clock;
+ }
  walk(.95,'La primera pista está adelante.');updateRail();
 }
-function walk(sec,text){phase='walk';timer=sec;messageText('EN CAMINO','Avanzando por el andén…');if(text)notice(text,'good');sync()}
+function walk(sec,text){phase='walk';age=0;timer=sec;messageText('EN CAMINO','Avanzando por el andén…');if(text)notice(text,'good');sync()}
 function encounter(){
  current=nextGear();phase='fight';age=0;timer=limit;clearSlots();
  announce('UTENSILIOS','¿Qué utensilio oíste?');
@@ -430,7 +550,7 @@ function revealFood(){
 }
 function landmarkInterval(){return 4+Math.floor(Math.random()*3)}
 function afterHit(){
- if(hits===nextLandmark){pendingEvents.push('landmark');nextLandmark+=landmarkInterval()}
+ if(!opening&&hits===nextLandmark){pendingEvents.push('landmark');nextLandmark+=landmarkInterval()}
  if(hits%foodInterval===0)pendingEvents.push('supply');
  if(hits%gateInterval===0)pendingEvents.push('gate');
  nextEvent();
@@ -527,15 +647,15 @@ function chooseDirection(d,b){
  sync();
 }
 function end(win){
- phase='end';paused=false;stopAudio();silenceZombie();clearReview();$('endTitle').textContent=win?'¡Encontraste la salida!':'Te quedaste sin vida';
+ phase='end';paused=false;stopAudio();silenceZombie();clearReview();$('endTitle').textContent=win?(opening?'Fin del prólogo':'¡Encontraste la salida!'):'Te quedaste sin vida';
  $('endMandarin').hidden=!win;
  if(win)speak('sys-win',null,'你們成功了。');
- $('endStats').textContent=hits+' de '+goal+' zombis ahuyentados · '+branches+' de '+totalBranches+' cruces resueltos.'+(win?'':' Puedes volver a intentarlo.');
+ $('endStats').textContent=hits+' de '+goal+' zombis ahuyentados · '+branches+' de '+totalBranches+' cruces resueltos.'+(win?(opening?' Probaste el nuevo andén.':''):' Puedes volver a intentarlo.');
  messageText('FIN DE LA MISIÓN',win?'¡Buen trabajo!':'¿Otro intento?');notice(win?'Misión completa.':'Escucha cada pista antes de elegir. Puedes volver a oírla con el botón Oír.',win?'good':'');sync();$('again').focus({preventScroll:true});
 }
 function togglePause(){
  if(phase==='home'||phase==='end')return;
- paused=!paused;stopAudio();stopEffect();silenceZombie();directionClue=null;
+ paused=!paused;clearImpact();stopAudio();stopEffect();silenceZombie();directionClue=null;
  if(review){
   if(paused){review.holdForVoice=false;hideReview()}
   else if(review.started&&review.removeAt===null){reviewText.hidden=false;reviewText.classList.add('review-in')}
@@ -668,6 +788,11 @@ function display(){
    if(pic?.complete&&pic.naturalWidth)cx.drawImage(pic,x-sz/2,y-sz/2,sz,sz)
   }else if(shot.age<.7){const q=(shot.age-.30)/.4;for(let i=0;i<8;i++){const a=i*Math.PI/4;disk(vx+Math.cos(a)*q*55,vy-18+Math.sin(a)*q*55,Math.max(0,5-q*4),'#b9ffd5')}}
  }
+ const rush=zombieRush();
+ if(rush>.08) {
+  const size=Math.min(W/66,5.4);
+  zombie(W/2,H*.47+96*size,size,.93*rush);
+ }
  if(phase==='fight'){line(vx-8,vy+10,vx-3,vy+10,'#caffd9',2);line(vx+3,vy+10,vx+8,vy+10,'#caffd9',2);disk(vx,vy+10,1.7,'#f7ffec')}
  const vign=cx.createRadialGradient(W/2,H*.48,H*.23,W/2,H*.49,W*.59);vign.addColorStop(0,'#06101800');vign.addColorStop(1,'#061018cc');cx.fillStyle=vign;cx.fillRect(0,0,W,H);
 
@@ -696,6 +821,7 @@ function frame(now){
    travel+=dt*.45;timer-=dt;if(timer<=0&&!review){afterHit()}
   }
  }
+ if(impact&&clock-impact.start>=impactDuration[impact.kind])clearImpact();
  updateRail();menuRoar();
  if(viewport.dataset.phase!==phase)viewport.dataset.phase=phase;
 
@@ -713,6 +839,7 @@ function activateDefaultAudio(event){
   for(const track of tracks)silenceTrack(track);
   unlockRail();
  }
+ armMusic();
  document.removeEventListener('click',activateDefaultAudio,true);
  document.removeEventListener('keydown',activateDefaultAudio,true);
 }

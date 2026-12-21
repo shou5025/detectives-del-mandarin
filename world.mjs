@@ -1,7 +1,7 @@
 import {buildStairAir} from './stair-air.mjs?v=gust2';
 import {setupWater} from './water-surface.mjs?v=water3';
 import * as T from './vendor/three.module.min.js';
-import {buildMetro} from './metro.mjs?v=wallsign1';
+import {buildMetro} from './metro.mjs?v=station-webs1';
 import {MeshCanvasRenderer} from './software-world.mjs?v=water4';
 
 export function createWorld(viewport, landmarkLayer){
@@ -128,6 +128,34 @@ export function createWorld(viewport, landmarkLayer){
   round(leg,.285,.061,.409,.018,0,-.609,.082,M.trim);
  }
 
+ // Close-up costume accents and a separate impact rig for the opening.
+ const seam=mat('#80634a',.92), thread=mat('#f0d091',.83), badge=mat('#48716c',.76);
+ const costume=group(actor);
+ const hood=cylinder(costume,.27,.35,.15,0,1.49,.05,seam,12);
+ hood.scale.z=.81;
+ round(costume,.67,.14,.022,.015,0,.873,.241,seam);
+ for(const side of [-1,1]){
+  const cord=box(costume,.025,.19,.024,side*.125,1.325,.273,thread);cord.rotation.z=side*.07;
+  box(costume,.076,.015,.025,side*.15,.916,.262,thread);
+ }
+ round(costume,.136,.126,.031,.016,.229,1.179,.273,badge);
+ for(let i=0;i<3;i++)box(costume,.076-i*.011,.012,.008,.226,1.207-i*.024,.292,thread);
+ const charge=group(scene);
+ const ringMap=tex(128,128,(c,w,h)=>{
+  const g=c.createRadialGradient(64,64,16,64,64,63);
+  g.addColorStop(0,'#fff3d800');g.addColorStop(.39,'#ffd99900');g.addColorStop(.51,'#fff4c09c');
+  g.addColorStop(.57,'#fff3c5fa');g.addColorStop(.66,'#f2b47163');g.addColorStop(.78,'#7ee7df20');g.addColorStop(1,'#85f7dd00');
+  c.fillStyle=g;c.fillRect(0,0,w,h)
+ });
+ const pulseMat=new T.MeshBasicMaterial({map:ringMap,transparent:true,opacity:.80,depthWrite:false,toneMapped:false});
+ const burst=add(charge,new T.PlaneGeometry(1.68,1.68),pulseMat,0,0,0);
+ const trailMap=tex(48,48,(c,w,h)=>{
+  const g=c.createRadialGradient(24,24,1,24,24,24);g.addColorStop(0,'#fff4d4ee');g.addColorStop(.23,'#ffce8aa0');g.addColorStop(1,'#86f9e000');
+  c.fillStyle=g;c.fillRect(0,0,w,h)
+ });
+ const trailMat=new T.MeshBasicMaterial({map:trailMap,transparent:true,opacity:.69,depthWrite:false,toneMapped:false});
+ const trail=Array.from({length:7},()=>add(scene,new T.PlaneGeometry(.25,.25),trailMat,0,0,0));
+ const trainKey=new T.PointLight('#a6fff1',0,4.8,2);scene.add(trainKey);
  // Baked light spill keeps the two landings distinct even in the software renderer.
  function landingLight(parent,hot,middle,edge){
   const map=tex(128,128,(p,w,h)=>{
@@ -260,6 +288,7 @@ export function createWorld(viewport, landmarkLayer){
    if(s.paused&&prevTime===s.clock&&viewport.classList.contains('render3d')&&++pausedFrames>2)return true;
    pausedFrames=0;prevTime=s.clock;
    const motion=!(s.reduced||s.paused);
+   const cine=s.opening;
    const bob=!s.reduced?Math.sin(s.travel*4.2):0;
    const turn=(!s.reduced?s.turn:0);
    const landmark=s.phase==='landmark'||s.phase==='landmarkDone';
@@ -280,7 +309,7 @@ export function createWorld(viewport, landmarkLayer){
    const ratOn=junction&&metro.updateJunction(Math.max(0,s.clock-junctionStart),s.reduced);
    if(viewport.dataset.rat!==(ratOn?'running':'hidden'))viewport.dataset.rat=ratOn?'running':'hidden';
    metro.stairs.visible=landmark;
-   if(metro.metro.visible)metro.update(s.travel,s.reduced?0:s.railTime);
+   if(metro.metro.visible)metro.update(s.travel,s.reduced?0:s.railTime,cine?{time:s.clock,reduced:s.reduced}:null);
    lamps.visible=windowObj.visible=landmark;
    if(landmark&&stairStart===null)stairStart=s.clock;
    if(!landmark)stairStart=null;
@@ -304,19 +333,53 @@ export function createWorld(viewport, landmarkLayer){
     }
    }
    const attract=s.phase==='attract',fight=s.phase==='fight', hit=s.phase==='hit';
-   zgroup.visible=attract||fight||(hit&&s.age<.29);
+   const rush=s.zombieRush||0;
+   zgroup.visible=attract||fight||(hit&&s.age<.29)||rush>.01;
    const advance=fight?s.advance:s.shot?.approach??.3;
    const zo=attract?-5.5+.55*Math.cos(s.clock*.65):-9.2+5.95*advance;
-   zgroup.position.set(attract?Math.sin(s.clock*.73)*1.44:hit?(s.shot?.targetX??0):Math.sin(s.clock*1.75)*.14,0,zo);
+   const zx=attract?Math.sin(s.clock*.73)*1.44:hit?(s.shot?.targetX??0):Math.sin(s.clock*1.75)*.14;
+   zgroup.position.set(zx,0,zo);
    const foot=s.clock*(attract?6:2.75+advance*2.1);
    const stride=motion&&(fight||attract);
    zgroup.scale.setScalar(1.10);
    actor.position.y=stride?Math.abs(Math.sin(foot))*.05:0;
+   actor.position.z=hit&&cine&&!s.reduced?Math.sin(Math.min(1,s.age/.29)*Math.PI/2)*-.25:0;
+   actor.rotation.x=hit&&cine&&!s.reduced?Math.min(.27,s.age*.92):0;
    actor.rotation.y=attract?Math.cos(s.clock*.73)*.91:Math.sin(foot*.43)*.10;
    actor.rotation.z=hit?-.31*Math.min(1,s.age*3):Math.sin(foot)*.045;
    head.rotation.z=Math.sin(s.clock*1.35)*.065;
    legs.forEach((o,i)=>o.rotation.x=stride?Math.sin(foot+i*Math.PI)*.36:0);
    arms.forEach((o,i)=>{o.rotation.x=stride?-.42+Math.sin(foot+i*Math.PI)*.29:-.23;o.rotation.z=i?.18:-.18});
+   if(rush>0){
+    zgroup.position.set(T.MathUtils.lerp(zx,cam.position.x,rush),
+     rush*(cam.position.y-1.78*1.1+.018),T.MathUtils.lerp(zo,-1.16,rush));
+    actor.position.y*=1-rush;
+    actor.rotation.set(-.11*rush,actor.rotation.y*(1-rush),-.065*rush);
+    head.rotation.z-=.058*rush;
+    arms.forEach((arm,i)=>{arm.rotation.x-=1.02*rush;arm.rotation.z+=(i?1:-1)*.13*rush});
+   }
+   costume.visible=!!cine;
+   trainKey.intensity=cine&&!junction&&!landmark?(s.reduced?3:2.0+2.5*Math.pow(Math.max(0,Math.cos(s.railTime*5.5/2.2*Math.PI*2)),4)):0;
+   trainKey.position.set(-2.45,1.50,Math.max(-9.0,zo+.45));
+   const hitTime=s.shot?.age??-1;
+   charge.visible=!!cine&&!s.reduced&&hitTime>=.285&&hitTime<.67;
+   if(charge.visible){
+    const u=(hitTime-.285)/.385;
+    charge.position.set(zx,1.42,zo+.61);
+    burst.quaternion.copy(cam.quaternion);burst.scale.setScalar(.26+1.10*(1-(1-u)**2));
+    pulseMat.opacity=.87*(1-u)**1.47;
+   }
+   for(const [i,p] of trail.entries()){
+    const offset=hitTime-i*.020;
+    p.visible=!!cine&&!s.reduced&&offset>.012&&offset<.285&&hitTime<.34;
+    if(p.visible){
+     const k=Math.min(1,offset*3.35);
+     from.set(cam.aspect*.26,-.28,-.75).applyMatrix4(cam.matrixWorld);
+     to.set(zx,1.35,zo+.12);
+     p.position.lerpVectors(from,to,k);p.position.y+=Math.sin(k*Math.PI)*.19;
+     p.quaternion.copy(cam.quaternion);p.scale.setScalar(1.05-i*.102);
+    }
+   }
    guide.position.z=-3;guide.color.set(landmark?'#ffc890':supply.visible?'#83ffd6':'#8bdfff');
    dissolve.visible=hit&&!s.reduced&&s.age>=.29&&s.age<.97;
    if(dissolve.visible){
@@ -337,7 +400,7 @@ export function createWorld(viewport, landmarkLayer){
      p.position.lerpVectors(from,to,e);p.position.y+=Math.sin(e*Math.PI)*.19;
      p.rotation.set(e*6.0,e*4.5,e*5.7);p.scale.setScalar(.65+e*.38);p.visible=true}
     if(spark.visible){
-      const a=(s.shot.age-.29)/.50;spark.position.set(.02,1.40,zo+.3);
+      const a=(s.shot.age-.29)/.50;spark.position.set(cine?zx:.02,1.40,zo+.3);
       for(let k=0;k<sparkItems.length;k++){
        const ang=k*Math.PI*.75, q=(.14+a*.88)*(k%3===0?1:.63);
        sparkItems[k].position.set(Math.cos(ang)*q,Math.sin(ang)*q+.24*a,-(k%3)*a*.16);

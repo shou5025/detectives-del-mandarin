@@ -1,4 +1,5 @@
-import {platformArt} from './platform-art.mjs?v=wallsign1';
+import {buildOpeningStage,makeStationCladding} from './opening-stage.mjs?v=column-width1';
+import {platformArt} from './platform-art.mjs?v=column-width1';
 // Shared geometry for the WebGL and software paths. All distances are in world units.
 export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,water,shadow}){
  const C={
@@ -9,6 +10,46 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
  };
  const metro=group(scene), concourse=group(scene), stairs=group(scene);
  const modules=[], length=5.6;
+ const opening=buildOpeningStage(metro,{T,tex,add,group});
+ // A tuft of old silk supported by the top and outside edges, not screen-fixed.
+ const webTexture=tex(192,176,(c,w,h)=>{
+  const hub=[.20,.20];
+  const anchors=[[.95,.055],[.94,.26],[.82,.50],[.66,.70],[.43,.89],[.22,.96],[.045,.98]];
+  const stroke=(points,tint,weight,curve=false)=>{
+   c.beginPath();c.strokeStyle=tint;c.lineWidth=weight;
+   c.moveTo(points[0][0]*w,points[0][1]*h);
+   for(let i=1;i<points.length;i++){
+    const [x,y]=points[i];
+    if(curve){
+     const [a,b]=points[i-1];
+     c.quadraticCurveTo(((a+x)/2*.91+hub[0]*.09)*w,((b+y)/2*.91+hub[1]*.09)*h,x*w,y*h);
+    }else c.lineTo(x*w,y*h);
+   }
+   c.stroke();
+  };
+  for(const [i,a] of anchors.entries())stroke([hub,a],i%2?'#bbcccfab':'#e3e9ddc3',1.5+i%2*.32);
+  for(let r=1;r<=5;r++){
+   const points=anchors.map(([x,y],i)=>{
+    const k=r*.155+.049+.021*Math.sin(i*2.33+r);
+    return [hub[0]+k*(x-hub[0]),hub[1]+k*(y-hub[1])];
+   });
+   stroke(r===5?points.slice(1,6):points,r===1?'#f0ecd5bd':'#cadad3ad',1.25+r*.064,true);
+  }
+  stroke([[.018,.060],hub,[.25,.018]],'#e5e4c4cd',1.62);
+  stroke([[.95,.055],[.74,.071],[.52,.078]],'#cbdad39e',1.4,true);
+  stroke([[.045,.98],[.039,.78],[.068,.62]],'#a5b7bf82',1.45,true);
+ });
+ const webMat=new T.MeshBasicMaterial({map:webTexture,transparent:true,opacity:.82,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+ const webPlane=new T.PlaneGeometry(1,1);
+ function cornerWeb(parent,side,x,y,z,w,h,yaw=.20){
+  const web=add(parent,webPlane,webMat,side*x,y,z);
+  web.scale.set(-side*w,h,1);
+  web.rotation.y=side*yaw;
+  return web;
+ }
+
+ const platformEdgeX=2.19;
+ const {platformColumn,cladPost,wallBand,stairCap}=makeStationCladding({T,group,box,add,mat,tex});
  const set=platformArt(metro,{T,tex,add,box,group,decal,mat,glow,water});
  for(let k=0;k<7;k++){
   const g=group(metro);modules.push(g);
@@ -19,8 +60,8 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
    box(g,1.43,.035,1.82,0,-.008,z,k%3===1?C.stone:C.ground);
    for(const side of [-1,1]){
     box(g,1.27,.04,1.82,side*1.38,-.008,z,C.stoneDark);
-    box(g,.37,.05,1.82,side*2.19,-.005,z,C.edge);
-    for(let q=0;q<3;q++)box(g,.20,.017,.031,side*2.19,.031,z+(q-1)*.45,C.cream);
+    box(g,.37,.05,1.82,side*platformEdgeX,-.005,z,C.edge);
+    for(let q=0;q<3;q++)box(g,.20,.017,.031,side*platformEdgeX,.031,z+(q-1)*.45,C.cream);
     box(g,2.8,.13,.094,side*3.85,-.26,z,C.track);
    }
   }
@@ -30,9 +71,10 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
    box(g,.22,4.2,length,side*5.27,1.66,0,C.blue);
    box(g,.12,1.32,length-.15,side*5.12,1.55,0,C.stone);
    const z=-length/2+.28;
-   box(g,.27,3.75,.38,side*2.33,1.87,z,C.ink);
-   box(g,.36,.92,.44,side*2.33,.44,z,C.blue);
-   box(g,.38,.08,.46,side*2.33,.91,z,C.edge);
+   platformColumn(g,side*platformEdgeX,z,set.wallMaterial);
+   if((k===1||k===4)&&side===-1)cornerWeb(g,side,1.96,3.34,z+.27,.82,.59);
+   if((k===2||k===5)&&side===1)cornerWeb(g,side,1.98,3.41,z+.24,.69,.53);
+
    box(g,.56,.075,2.37,side*1.96,3.64,.45,C.cool);
   }
   box(g,10.62,.23,.31,0,3.68,-length/2+.28,C.dark);
@@ -88,7 +130,23 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
   p.fillStyle=g;p.fillRect(0,0,w,h)
  });
  const headBloom=new T.MeshBasicMaterial({map:lampHalo,transparent:true,opacity:.84,depthWrite:false,toneMapped:false});
- const trains=[];
+ const trainCab=tex(420,205,(c,w,h)=>{
+  const gradient=c.createLinearGradient(0,0,0,h);
+  gradient.addColorStop(0,'#284665');gradient.addColorStop(.28,'#1b334b');gradient.addColorStop(.78,'#12243a');gradient.addColorStop(1,'#0a182b');
+  c.fillStyle=gradient;c.fillRect(0,0,w,h);
+  c.fillStyle='#537c9d40';c.beginPath();c.moveTo(w*.18,0);c.lineTo(w*.52,0);c.lineTo(w*.25,h);c.lineTo(0,h);c.fill();
+  c.fillStyle='#8ce8de3f';c.fillRect(0,h*.073,w,h*.025);c.fillRect(w*.18,h*.86,w*.59,h*.058);
+  c.fillStyle='#0d1928';c.fillRect(w*.54,0,w*.045,h);
+  c.strokeStyle='#0a1828';c.lineWidth=5;c.beginPath();c.moveTo(w*.44,h*.88);c.lineTo(w*.32,h*.47);c.moveTo(w*.87,h*.89);c.lineTo(w*.73,h*.50);c.stroke();
+  for(let i=0;i<12;i++){c.fillStyle=i%3?'#87b7bc7a':'#ffc395dc';c.fillRect(w*.25+i*12,h*.87,3,3)}
+ });
+ const trainCabMat=new T.MeshBasicMaterial({map:trainCab,toneMapped:false});
+ const cabDisplay=tex(272,69,(c,w,h)=>{
+  c.fillStyle='#17272b';c.fillRect(0,0,w,h);c.fillStyle='#f1ba60';c.font='900 37px monospace';c.textAlign='center';c.fillText('D · ÚLTIMO',w/2,47);
+  c.fillStyle='#25343e5d';for(let y=0;y<h;y+=4)c.fillRect(0,y,w,1)
+ });
+ const cabDisplayMat=new T.MeshBasicMaterial({map:cabDisplay,toneMapped:false});
+ const trains=[], cabKits=[];
  for(const side of [-1,1]){
   const running=group(metro,side*3.69,-.20,0);trains.push(running);
   const body=side<0?C.rose:C.mint;
@@ -117,6 +175,22 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
     box(g,1.30,.53,.07,0,1.82,z*1.008,C.glass);
     for(const x of [-.65,.65])box(g,.30,.23,.07,x,.74,z*1.012,car===0?C.warm:C.coral);
     if(car===0)for(const x of [-.65,.65])add(g,new T.PlaneGeometry(.87,.87),headBloom,x,.74,z+.074);
+    // Cab accents layered on both exposed ends; the prologue starts with one
+    // train already departing, so its rear should still have a readable face.
+    const cab=group(g,0,0,z+(car===0?.083:-.083)); if(car===3)cab.rotation.y=Math.PI;
+    cabKits.push(cab);cab.visible=false;
+    round(cab,1.49,.68,.074,.032,0,1.83,.016,C.ink);
+    add(cab,new T.PlaneGeometry(1.36,.51),trainCabMat,0,1.844,.061);
+    box(cab,1.07,.22,.064,0,2.259,.027,C.ink);
+    add(cab,new T.PlaneGeometry(.96,.184),cabDisplayMat,0,2.262,.064);
+    box(cab,1.67,.051,.042,0,1.11,.042,C.cream);
+    box(cab,1.46,.190,.064,0,.453,.030,C.dark);
+    for(const x of [-.65,.65]){
+     round(cab,.37,.23,.067,.025,x,.745,.031,C.ink);
+     round(cab,.238,.101,.045,.015,x,.763,.076,car===0?C.warm:C.coral);
+     box(cab,.187,.021,.028,x,.724,.082,C.steel);
+    }
+    for(let v=-2;v<=2;v++)box(cab,.096,.031,.049,v*.15,.466,.069,C.ink);
 
    }
   }
@@ -144,6 +218,7 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
  box(concourse,6.7,.17,19,0,4.20,-6.7,C.roof);
  for(const side of [-1,1]){
   box(concourse,.30,4.2,11,side*3.20,2.09,-3.35,C.blue);
+  wallBand(concourse,9.84,1.88,side*3.047,1.44,-3.20,-side*Math.PI/2);
   box(concourse,.32,.44,9.8,side*3.09,.22,-3.18,C.stone);
   box(concourse,.25,.09,9.7,side*3.06,2.51,-3.18,C.edge);
  }
@@ -156,16 +231,20 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
   box(hall,1.42,.055,6.1,0,.005,-3,C.stone);
   for(const side of [-1,1]){
    box(hall,.13,3.07,6.1,side*.76,1.52,-3,C.blue);
+   wallBand(hall,5.90,1.43,side*.692,1.43,-3,-side*Math.PI/2);
    box(hall,.08,.066,6.1,side*.69,.81,-3,C.steel);
   }
   for(let j=0;j<3;j++)box(hall,1.17,.06,.40,0,2.96,-.65-j*2.34,i===0?C.cool:C.warm);
   box(hall,1.54,3.1,.18,0,1.52,-6.03,C.night);
-  for(const side of [-1,1])box(path,.17,3.15,.60,side*.81,1.56,.014,C.stoneDark);
+  for(const side of [-1,1])cladPost(path,side*.81,1.56,.014,.255,3.15,.60);
   box(path,1.77,.34,.6,0,3.04,.018,C.ink);
   decal(path,['‹','↑','›'][i+1],0,3.03,.325,.73,.31,'#ffdf92','#17364e');
   box(path,1.63,.06,.31,0,.031,.13,C.edge);
  }
- for(const x of [-2.74,-.9,.9,2.74])box(hub,.25,3.1,.55,x,1.53,.08,C.stoneDark);
+ for(const x of [-2.74,-.9,.9,2.74])cladPost(hub,x,1.53,.08,.375,3.1,.55);
+ cornerWeb(hub,-1,2.75,3.72,.37,.87,.67,.25);
+ cornerWeb(hub,1,2.80,3.58,.43,.63,.46,.35);
+
 
  const junctionEffects=set.junctionEffects(concourse);
  const rat=group(concourse);
@@ -216,11 +295,16 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
  }
 
  const stairBays=[], stairSpread=1.18;
+ cornerWeb(stairs,-1,1.97,3.91,-6.75,.83,.70,.37);
+ cornerWeb(stairs,1,2.00,3.49,-6.02,.63,.50,.42);
+
  box(stairs,5.3,.19,13,0,-.112,-3.7,C.stoneDark);
  box(stairs,5.4,.18,10,0,4.45,-3.8,C.roof);
  box(stairs,.20,4.5,6.7,0,2.19,-6.68,C.blue);
  for(const s of [-1,1]){
   box(stairs,.16,4.43,12,s*2.35,2.2,-4.8,C.blue);
+  wallBand(stairs,10.65,2.05,s*2.265,1.32,-4.98,-s*Math.PI/2);
+  wallBand(stairs,6.60,2.05,s*.104,1.34,-6.68,s*Math.PI/2);
   box(stairs,.12,.11,8,s*2.25,2.75,-4.38,C.steel);
   const bay=group(stairs,s*stairSpread,0,-4.44);stairBays.push(bay);
   box(bay,1.82,.07,1.4,0,.023,.55,C.ground);
@@ -228,6 +312,7 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
   for(let i=0;i<9;i++){
    const top=(i+1)*.159,z=-.27-i*.385;
    box(bay,1.81,top,.415,0,top/2,z,C.stone);
+   stairCap(bay,1.78,0,top+.004,z-.018);
    box(bay,1.80,.042,.056,0,top+.016,z+.19,C.cream);
   }
   box(bay,1.9,1.43,1.06,0,.715,-4.01,C.stoneDark);
@@ -239,12 +324,14 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
   }
  }
  return {metro,stairs,concourse,hub,stairBays,stairSpread,updateJunction,
-   update(travel,time){
+   update(travel,time,cinema=null){
     const t=((travel*2.85)%length+length)%length;
     modules.forEach((part,k)=>part.position.z=t-length*k-1);
     set.motion(t,time);
     trains[0].position.z=((time*5.5+47)%48)-22;
     trains[1].position.z=23-((time*5.1+8)%48);
-    for(const {o,i,dz} of spills){o.position.z=trains[i].position.z+dz;o.visible=o.position.z<.95&&o.position.z>-22}
+    for(const {o,i,dz} of spills){o.position.z=trains[i].position.z+dz;o.visible=!cinema&&o.position.z<.95&&o.position.z>-22}
+    for(const cab of cabKits)cab.visible=!!cinema;
+    opening.update(cinema?{...cinema,on:true,trains:trains.map(g=>g.position.z)}:{on:false});
    }};
 }
