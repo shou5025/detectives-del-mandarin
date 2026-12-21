@@ -42,6 +42,7 @@ export class MeshCanvasRenderer {
    }
    return
   }
+  const reflection=face.water&&this.waterFrame;
   const t=this.texture(face.pic), u0=uvA[0]*a,u1=uvB[0]*b,u2=uvC[0]*c,v0=uvA[1]*a,v1=uvB[1]*b,v2=uvC[1]*c;
   for(let y=miny;y<=maxy;y++,l0+=wy0,l1+=wy1){
    let u=l0,v=l1,i=y*W+minx;
@@ -52,13 +53,25 @@ export class MeshCanvasRenderer {
     const ty=Math.max(0,Math.min(t.h-1,Math.floor((1-(u*v0+v*v1+n*v2)/z)*t.h)));
     const p=(ty*t.w+tx)*4,alp=t.data[p+3]*face.opacity/255;
     if(alp<.01)continue;
-    if(alp>.99){buf[i]=z;img[i]=(255<<24)|(t.data[p+2]<<16)|(t.data[p+1]<<8)|t.data[p]}
+    let R=t.data[p],G=t.data[p+1],B=t.data[p+2];
+    if(reflection){
+     const ripple=Math.sin(y*.28+this.waterTime*3.1+tx*.14)*1.6;
+     const rx=Math.max(0,Math.min(reflection.width-1.001,(1-(x+ripple)/W)*reflection.width));
+     const ry=Math.max(0,Math.min(reflection.height-1.001,y/H*reflection.height));
+     const ix=rx|0,iy=ry|0,fx=rx-ix,fy=ry-iy,w=reflection.width;
+     const ri=(ix+iy*w)*4,row=w*4,rr=reflection.rgba,mirror=.79-.19*(y/H);
+     const wa=(1-fx)*(1-fy),wb=fx*(1-fy),wc=(1-fx)*fy,wd=fx*fy;
+     R=R*(1-mirror)+(rr[ri]*wa+rr[ri+4]*wb+rr[ri+row]*wc+rr[ri+row+4]*wd)*mirror;
+     G=G*(1-mirror)+(rr[ri+1]*wa+rr[ri+5]*wb+rr[ri+row+1]*wc+rr[ri+row+5]*wd)*mirror;
+     B=B*(1-mirror)+(rr[ri+2]*wa+rr[ri+6]*wb+rr[ri+row+2]*wc+rr[ri+row+6]*wd)*mirror;
+    }
+    if(alp>.99){buf[i]=z;img[i]=(255<<24)|(B<<16)|(G<<8)|R}
     else {const bg=img[i],inv=1-alp;
-     img[i]=(255<<24)|(((t.data[p+2]*alp+((bg>>16)&255)*inv)|0)<<16)|(((t.data[p+1]*alp+((bg>>8)&255)*inv)|0)<<8)|((t.data[p]*alp+(bg&255)*inv)|0)}
+     img[i]=(255<<24)|(((B*alp+((bg>>16)&255)*inv)|0)<<16)|(((G*alp+((bg>>8)&255)*inv)|0)<<8)|((R*alp+(bg&255)*inv)|0)}
    }
   }
  }
- render(scene,camera,phase){
+ render(scene,camera,phase,reflecting=false){
   const stamp=performance.now();
   if(phase===this.phase&&stamp-this.last<35)return;
   this.last=stamp;this.phase=phase;
@@ -74,7 +87,7 @@ export class MeshCanvasRenderer {
     const inside=b[2]<=-near;
     if(inside!==last){
      const q=(-near-a[2])/(b[2]-a[2]);
-     out.push([a[0]+q*(b[0]-a[0]),a[1]+q*(b[1]-a[1]),-near])
+     out.push([a[0]+q*(b[0]-a[0]),a[1]+q*(b[1]-a[1]),-near,a[3]+q*(b[3]-a[3]),a[4]+q*(b[4]-a[4])])
     }
     if(inside)out.push(b);
     a=b;last=inside;
@@ -84,6 +97,13 @@ export class MeshCanvasRenderer {
   scene.traverseVisible(mesh=>{
    if(!mesh.isMesh||!mesh.geometry?.attributes.position||Array.isArray(mesh.material))return;
    const {geometry:g,material:m}=mesh, attr=g.attributes.position, inds=g.index?.array, UV=g.attributes.uv?.array;
+   if(reflecting){
+    if(m.transparent||m.userData?.water)return;
+    if(!g.boundingBox)g.computeBoundingBox();
+    const lb=g.boundingBox.min,ub=g.boundingBox.max,world=mesh.matrixWorld.elements;
+    const top=world[13]+(world[1]>=0?ub.x:lb.x)*world[1]+(world[5]>=0?ub.y:lb.y)*world[5]+(world[9]>=0?ub.z:lb.z)*world[9];
+    if(top<.046)return;
+   }
    const e=this.view.multiplyMatrices(camera.matrixWorldInverse,mesh.matrixWorld).elements;
    const p=attr.array;
    let v=this.cache.get(mesh);if(!v||v.length!==p.length){v=new Float32Array(p.length);this.cache.set(mesh,v)}
@@ -109,8 +129,9 @@ export class MeshCanvasRenderer {
     const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
     if(nx*ax+ny*ay+nz*az>=0&&m.side!==T.DoubleSide)continue;
     const zs=(az+bz+dz)/3;
-    let ps=[[ax,ay,az],[v[b],v[b+1],bz],[v[d],v[d+1],dz]];
-    const clipped=Math.max(az,bz,dz)>-near;if(clipped)ps=trim(ps);
+    const uvOf=(idx)=>UV?[UV[idx*2],UV[idx*2+1]]:[0,0];
+    let ps=[[ax,ay,az,...uvOf(ia)],[v[b],v[b+1],bz,...uvOf(ib)],[v[d],v[d+1],dz,...uvOf(ic)]];
+    if(Math.max(az,bz,dz)>-near)ps=trim(ps);
     if(ps.length<3)continue;
     const proj=ps.map(p=>[hW+p[0]*px*hW/(-p[2]),hH-p[1]*py*hH/(-p[2]),1/(-p[2])]);
     if(proj.every(k=>k[0]<-2)||proj.every(k=>k[0]>W+2)||proj.every(k=>k[1]<-2)||proj.every(k=>k[1]>H+2))continue;
@@ -124,7 +145,7 @@ export class MeshCanvasRenderer {
     const B=Math.round(Math.min(255,col[2]*L*(1-fog)+cb*fog));
     const pic=m.map?.image;
     // Preserve transparent shadows, window scenery and exit signs using their authored UVs.
-    list.push({proj,z:zs,packed:(255<<24)|(B<<16)|(G<<8)|R,pic:!clipped&&UV&&pic?.width?pic:null,uv:!clipped&&UV&&pic?.width?[[UV[ia*2],UV[ia*2+1]],[UV[ib*2],UV[ib*2+1]],[UV[ic*2],UV[ic*2+1]]]:null,opacity:m.transparent?m.opacity:1});
+    list.push({proj,z:zs,packed:(255<<24)|(B<<16)|(G<<8)|R,pic:UV&&pic?.width?pic:null,uv:UV&&pic?.width?ps.map(point=>[point[3],point[4]]):null,opacity:m.transparent?m.opacity:1,water:!!m.userData?.water});
    }
   });
   for(const f of list)if(!f.pic||f.opacity>=1){

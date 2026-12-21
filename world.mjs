@@ -1,6 +1,8 @@
+import {buildStairAir} from './stair-air.mjs?v=gust2';
+import {setupWater} from './water-surface.mjs?v=water3';
 import * as T from './vendor/three.module.min.js';
-import {buildMetro} from './metro.mjs?v=metro1';
-import {MeshCanvasRenderer} from './software-world.mjs';
+import {buildMetro} from './metro.mjs?v=wallsign1';
+import {MeshCanvasRenderer} from './software-world.mjs?v=water4';
 
 export function createWorld(viewport, landmarkLayer){
  let renderer;
@@ -21,7 +23,7 @@ export function createWorld(viewport, landmarkLayer){
  surface.className='world-canvas';surface.setAttribute('aria-hidden','true');
  viewport.prepend(surface);
  const scene=new T.Scene();
- scene.background=new T.Color('#1c374b');scene.fog=new T.FogExp2('#234955',.026);
+ scene.background=new T.Color('#172a44');scene.fog=new T.FogExp2('#203a55',.029);
  const cam=new T.PerspectiveCamera(57,1,.075,64);
  cam.position.set(0,1.65,0);
  const mat=(color,roughness=.75,metalness=.0)=>new T.MeshStandardMaterial({color,roughness,metalness});
@@ -80,7 +82,11 @@ export function createWorld(viewport, landmarkLayer){
  const rim=new T.DirectionalLight('#82c8f8',1.7);rim.position.set(5,2,-5);scene.add(rim);
  const guide=new T.PointLight('#79ddfc',6.5,7,2);guide.position.set(.2,2.75,-3);scene.add(guide);
 
- const metro=buildMetro(scene,{group,box,round,decal,mat,glow,ell});
+ const water=setupWater(T,renderer,viewport,()=>new MeshCanvasRenderer());
+ const metro=buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,water,shadow});
+ const colorWash=[new T.PointLight('#39e1e9',7,8,2),new T.PointLight('#e753a9',6,9,2),new T.PointLight('#ffc477',7,8,2)];
+ for(const [i,l] of colorWash.entries()){l.position.set([-2.12,2.12,0][i],2.57,[-3.3,-7.7,-13][i]);metro.metro.add(l);}
+
 
  const zgroup=group(scene);
  shadow(zgroup,0,.1,1.65,.93);
@@ -129,17 +135,32 @@ export function createWorld(viewport, landmarkLayer){
    a.addColorStop(0,hot);a.addColorStop(.60,middle);a.addColorStop(1,edge);
    p.fillStyle=a;p.fillRect(0,0,w,h);
   });
-  add(parent,new T.PlaneGeometry(1.78,2.22),new T.MeshBasicMaterial({map}),0,1.12,-.194)
+  return add(parent,new T.PlaneGeometry(1.78,2.22),new T.MeshBasicMaterial({map}),0,1.12,-.194)
  }
  const landmarks={};
- const lamps=group(scene);landmarks.lamp=lamps;landingLight(lamps,'#e8ab60','#92714c','#20364a');
- shadow(lamps,0,0,1.7,1.3);cylinder(lamps,.27,.36,.12,0,.07,0,M.wood);
- cylinder(lamps,.045,.071,1.28,0,.76,0,M.brass);
- cylinder(lamps,.21,.45,.42,0,1.53,0,M.shade,12);
- cylinder(lamps,.22,.22,.045,0,1.76,0,M.gold);
- cylinder(lamps,.43,.43,.052,0,1.31,0,M.brass,18);
- ell(lamps,0,1.32,0,.16,.10,.16,M.amber);
- const lampLight=new T.PointLight('#ffac56',4,4.1,2);lampLight.position.set(0,1.29,.18);lamps.add(lampLight);
+ const lamps=group(scene);landmarks.lamp=lamps;const lampSpill=landingLight(lamps,'#e9b977','#987955','#20364a');
+ // Ceiling-hung industrial pendant: matte spun metal, warm bulb and a protective cage.
+ const pivot=group(lamps,0,2.859,.28);
+ const pendant=group(pivot,0,-.949,0);
+ const iron=mat('#282f37',.52,.24),rimIron=mat('#46545d',.47,.28),cageIron=mat('#293740',.62,.15);
+ const bulb=glow('#ffe1a1',1.35),reflector=glow('#e2a569',.24);
+ cylinder(lamps,.117,.117,.045,0,2.844,.28,iron,16);
+ cylinder(pendant,.019,.019,.72,0,.558,0,iron,12);
+ cylinder(pendant,.095,.119,.13,0,.187,0,iron,16);
+ const profile=[[.086,.13],[.17,.137],[.29,.091],[.415,-.005],[.50,-.111],[.50,-.130],[.476,-.137],[.455,-.107],[.390,-.024],[.276,.070],[.159,.111],[.086,.108]];
+ add(pendant,new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),28),iron,0,0,0);
+ ring(pendant,.486,.017,0,-.126,0,rimIron).rotation.x=Math.PI/2;
+ cylinder(pendant,.375,.400,.025,0,-.113,0,reflector,24);
+ ell(pendant,0,-.208,0,.106,.142,.106,bulb);
+ for(let i=0;i<6;i++){
+  const a=i*Math.PI/3,c=Math.cos(a),q=Math.sin(a);
+  const curve=new T.CatmullRomCurve3([[.151,-.144],[.149,-.262],[.126,-.360],[.062,-.408],[0,-.418]].map(([r,y])=>new T.Vector3(c*r,y,q*r)));
+  add(pendant,new T.TubeGeometry(curve,8,.011,5,false),cageIron,0,0,0);
+ }
+ ring(pendant,.144,.009,0,-.270,0,cageIron).rotation.x=Math.PI/2;
+ const lampLight=new T.PointLight('#ffb76c',4.6,4.1,2);lampLight.position.set(0,-.29,.14);pendant.add(lampLight);
+ const stairAir=buildStairAir(scene,{T,group,add,ell,tex,glow});
+ stairAir.attachBeam(pendant);
  const windowObj=group(scene);landmarks.window=windowObj;landingLight(windowObj,'#5d9ea9','#3d7387','#20364a');
 
  round(windowObj,1.50,1.45,.24,.065,0,1.00,0,M.trim);
@@ -207,7 +228,7 @@ export function createWorld(viewport, landmarkLayer){
  const spark=group(scene), sparkItems=[];
  for(let k=0;k<12;k++){const p=ell(spark,0,0,0,.037,.037,.037,k%3?M.shade:M.aqua);sparkItems.push(p)}
  const vector=new T.Vector3(), focus=new T.Vector3(), from=new T.Vector3(), to=new T.Vector3();
- let oldW=0,oldH=0,lastOrder='',prevTime=-1,pausedFrames=0;
+ let oldW=0,oldH=0,lastOrder='',prevTime=-1,pausedFrames=0,junctionStart=null,stairStart=null;
  function projectMarkers(){
   const buttons=[...landmarkLayer.querySelectorAll('[data-item]')];
   const names=buttons.map(b=>b.dataset.item).join(',')+':'+cam.aspect.toFixed(3);
@@ -254,9 +275,22 @@ export function createWorld(viewport, landmarkLayer){
    cam.lookAt(focus);cam.updateMatrixWorld();
    metro.metro.visible=!junction&&!landmark;
    metro.concourse.visible=junction;
+   if(junction&&junctionStart===null)junctionStart=s.clock;
+   if(!junction)junctionStart=null;
+   const ratOn=junction&&metro.updateJunction(Math.max(0,s.clock-junctionStart),s.reduced);
+   if(viewport.dataset.rat!==(ratOn?'running':'hidden'))viewport.dataset.rat=ratOn?'running':'hidden';
    metro.stairs.visible=landmark;
-   if(metro.metro.visible)metro.update(s.travel,s.reduced?0:s.clock);
+   if(metro.metro.visible)metro.update(s.travel,s.reduced?0:s.railTime);
    lamps.visible=windowObj.visible=landmark;
+   if(landmark&&stairStart===null)stairStart=s.clock;
+   if(!landmark)stairStart=null;
+   const stairTime=landmark?s.clock-stairStart:0;
+   const swing=s.reduced?0:.117*Math.sin(stairTime*2.65)+.024*Math.sin(stairTime*4.45);
+   pivot.rotation.z=swing;pivot.rotation.x=.40*swing;
+   // The warm wall light shifts with the moving fixture in both renderers.
+   lampSpill.position.x=swing*.92;
+   const lifted=stairAir.update(landmark,stairTime,lamps.position.x,s.reduced);
+   if(viewport.dataset.draft!==(lifted?'paper':'still'))viewport.dataset.draft=lifted?'paper':'still';
    supply.visible=['chest','chestOpening','supply','supplyDone'].includes(s.phase);
    if(supply.visible){
     const k=s.phase==='chest'?0:s.phase==='chestOpening'?Math.min(1,s.age/.56):1;
@@ -269,19 +303,20 @@ export function createWorld(viewport, landmarkLayer){
      chestButton.style.setProperty('--chest-y',((.5-vector.y*.5)*100).toFixed(2)+'%');
     }
    }
-   const fight=s.phase==='fight', hit=s.phase==='hit';
-   zgroup.visible=fight||(hit&&s.age<.29);
+   const attract=s.phase==='attract',fight=s.phase==='fight', hit=s.phase==='hit';
+   zgroup.visible=attract||fight||(hit&&s.age<.29);
    const advance=fight?s.advance:s.shot?.approach??.3;
-   const zo=-9.2+5.95*advance;
-   zgroup.position.set(hit?(s.shot?.targetX??0):Math.sin(s.clock*1.75)*.14,0,zo);
-   const foot=s.clock*(2.75+advance*2.1);
+   const zo=attract?-5.5+.55*Math.cos(s.clock*.65):-9.2+5.95*advance;
+   zgroup.position.set(attract?Math.sin(s.clock*.73)*1.44:hit?(s.shot?.targetX??0):Math.sin(s.clock*1.75)*.14,0,zo);
+   const foot=s.clock*(attract?6:2.75+advance*2.1);
+   const stride=motion&&(fight||attract);
    zgroup.scale.setScalar(1.10);
-   actor.position.y=motion&&fight?Math.abs(Math.sin(foot))*.05:0;
-   actor.rotation.y=Math.sin(foot*.43)*.10;
+   actor.position.y=stride?Math.abs(Math.sin(foot))*.05:0;
+   actor.rotation.y=attract?Math.cos(s.clock*.73)*.91:Math.sin(foot*.43)*.10;
    actor.rotation.z=hit?-.31*Math.min(1,s.age*3):Math.sin(foot)*.045;
    head.rotation.z=Math.sin(s.clock*1.35)*.065;
-   legs.forEach((o,i)=>o.rotation.x=motion&&fight?Math.sin(foot+i*Math.PI)*.36:0);
-   arms.forEach((o,i)=>{o.rotation.x=fight?-.57+Math.sin(foot+i*Math.PI)*.24:-.23;o.rotation.z=i?.18:-.18});
+   legs.forEach((o,i)=>o.rotation.x=stride?Math.sin(foot+i*Math.PI)*.36:0);
+   arms.forEach((o,i)=>{o.rotation.x=stride?-.42+Math.sin(foot+i*Math.PI)*.29:-.23;o.rotation.z=i?.18:-.18});
    guide.position.z=-3;guide.color.set(landmark?'#ffc890':supply.visible?'#83ffd6':'#8bdfff');
    dissolve.visible=hit&&!s.reduced&&s.age>=.29&&s.age<.97;
    if(dissolve.visible){
@@ -311,6 +346,7 @@ export function createWorld(viewport, landmarkLayer){
     }
    }
    if(landmark)projectMarkers();
+   water.render(scene,cam,s.clock,s.reduced,metro.concourse.visible);
    renderer.render(scene,cam,s.phase);
    if(!viewport.classList.contains('render3d'))viewport.classList.add('render3d');
    return true;

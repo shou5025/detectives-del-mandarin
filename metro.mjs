@@ -1,13 +1,15 @@
+import {platformArt} from './platform-art.mjs?v=wallsign1';
 // Shared geometry for the WebGL and software paths. All distances are in world units.
-export function buildMetro(scene,{group,box,round,decal,mat,glow,ell}){
+export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,water,shadow}){
  const C={
-  ground:mat('#456477'),stone:mat('#86a6a9'),stoneDark:mat('#517082'),dark:mat('#183448'),roof:mat('#365264'),
+  ground:mat('#456477'),stone:mat('#86a6a9'),stoneDark:mat('#517082'),dark:mat('#183448'),roof:mat('#273950'),
   blue:mat('#30727e'),cream:mat('#e0c18d'),edge:mat('#ffcf74'),track:mat('#233945'),steel:mat('#799aa2'),
-  cool:glow('#bff4f2',.48),warm:glow('#ffd68a',.52),night:mat('#173449'),glass:mat('#2f6979'),
-  rose:mat('#bf6264'),mint:mat('#4c9c96'),ink:mat('#233f52'),coral:mat('#f29569'),paper:mat('#fbdfb1')
+  cool:glow('#bff4f2',.48),warm:glow('#ffd68a',.52),night:mat('#173449'),glass:mat('#1d566e',.29,.28),
+  rose:mat('#a74469',.37,.26),mint:mat('#237e87',.37,.26),ink:mat('#233f52'),coral:mat('#f29569'),paper:mat('#fbdfb1')
  };
  const metro=group(scene), concourse=group(scene), stairs=group(scene);
  const modules=[], length=5.6;
+ const set=platformArt(metro,{T,tex,add,box,group,decal,mat,glow,water});
  for(let k=0;k<7;k++){
   const g=group(metro);modules.push(g);
   box(g,4.82,.24,length,0,-.13,0,C.stoneDark);
@@ -40,7 +42,52 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell}){
    box(g,2.05,.41,.14,0,2.98,-1.40,C.ink);
    decal(g,k===0?'M · ANDÉN 01':'M · LÍNEA D',0,2.98,-1.316,1.99,.40,'#ffe2a6','#19384c');
   }
+  set.decorate(g,k,length);
  }
+ const trainGlass=[['#63dce2','#233d64','#bf637d'],['#90ecc4','#234556','#584b78']].map(([cool,back,seat])=>{
+  const map=tex(148,74,(p,w,h)=>{
+   const lit=p.createLinearGradient(0,0,0,h);
+   lit.addColorStop(0,cool);lit.addColorStop(.21,'#3a6884');lit.addColorStop(.72,back);lit.addColorStop(1,'#1a233d');
+   p.fillStyle=lit;p.fillRect(0,0,w,h);
+   p.fillStyle='#1a2c4d';p.fillRect(0,19,w,4);p.fillRect(0,48,w,15);
+   p.fillStyle=seat;p.fillRect(6,37,w-12,20);p.fillStyle='#638e9d';p.fillRect(13,42,w-24,2);
+   p.strokeStyle=cool+'9b';p.lineWidth=2;
+   for(const x of [20,122]){p.beginPath();p.moveTo(x,3);p.lineTo(x+8,h);p.stroke()}
+   p.fillStyle='#defbf25c';p.fillRect(0,0,w,4);
+   p.fillStyle='#102a4d45';p.fillRect(0,0,w,h);
+  });
+  return new T.MeshBasicMaterial({map,toneMapped:false});
+ });
+ const shells=[['#6b3e58','#9a5167','#c17d82'],['#245367','#357d8a','#67a4a6']].map(([dark,mid,high],idx)=>{
+  const map=tex(544,160,(p,w,h)=>{
+   let seed=471+idx*35;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+   const g=p.createLinearGradient(0,0,0,h);
+   g.addColorStop(0,dark);g.addColorStop(.18,high);g.addColorStop(.33,mid);g.addColorStop(.69,mid);g.addColorStop(1,dark);
+   p.fillStyle=g;p.fillRect(0,0,w,h);
+   for(let j=0;j<1850;j++){
+    p.fillStyle=j%3?'#c3dff417':'#1924312d';p.fillRect(rand()*w,rand()*h,12+rand()*140,.32+rand()*.53);
+   }
+   for(let y of [5,11,h-11,h-6]){
+    p.fillStyle='#182535a8';p.fillRect(0,y,w,1.5);p.fillStyle='#ddddd967';p.fillRect(0,y+2,w,.75);
+   }
+   for(const x of [5,115,177,365,427,539]){
+    p.fillStyle='#0e202dce';p.fillRect(x,6,2.6,h-12);p.fillStyle='#c7cbce71';p.fillRect(x+3,9,1.3,h-18);
+    if(x===115||x===365){p.fillStyle='#e6d9b68a';p.fillRect(x+11,h*.52,3,14);p.fillStyle='#161c26';p.fillRect(x+14,h*.52,2,14)}
+   }
+   for(let x=12;x<w-8;x+=20)for(const y of [14,h-14]){
+    p.fillStyle='#243249bf';p.beginPath();p.arc(x,y,1.8,0,Math.PI*2);p.fill();p.fillStyle='#f4dcbc8a';p.fillRect(x-1,y-1,1.5,.9);
+   }
+   for(let j=0;j<55;j++){p.fillStyle=j%2?'#fbe5c736':'#222535a0';p.fillRect(rand()*w,h*.69+rand()*h*.24,rand()*15+1,rand()*2+.2)}
+   p.fillStyle='#152a3eeb';p.fillRect(w*.52,h*.46,w*.115,h*.22);p.fillStyle='#f6e3b2';p.textAlign='center';p.font='700 21px system-ui';p.fillText(idx?'D-028':'D-014',w*.576,h*.617);
+  });
+  return new T.MeshStandardMaterial({map,roughness:.42,metalness:.22});
+ });
+ const lampHalo=tex(92,92,(p,w,h)=>{
+  const g=p.createRadialGradient(w/2,h/2,1,w/2,h/2,w/2);
+  g.addColorStop(0,'#ffecbaaa');g.addColorStop(.22,'#ffd78a66');g.addColorStop(.53,'#ecaa5122');g.addColorStop(1,'#b47e3200');
+  p.fillStyle=g;p.fillRect(0,0,w,h)
+ });
+ const headBloom=new T.MeshBasicMaterial({map:lampHalo,transparent:true,opacity:.84,depthWrite:false,toneMapped:false});
  const trains=[];
  for(const side of [-1,1]){
   const running=group(metro,side*3.69,-.20,0);trains.push(running);
@@ -52,9 +99,13 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell}){
    box(g,1.66,.27,6.17,0,.26,0,C.dark);
    for(const face of [-1,1]){
     box(g,.036,.105,6.03,face*.98,.82,0,C.cream);
+    const skin=add(g,new T.PlaneGeometry(6.28,.74),shells[side<0?0:1],face*1.003,1.16,0);
+    skin.rotation.y=face*Math.PI/2;
+
     for(const z of [-2.2,0,2.2]){
      box(g,.039,.91,1.50,face*.979,1.75,z,C.ink);
      box(g,.048,.61,1.25,face*.997,1.81,z,C.glass);
+     const pane=add(g,new T.PlaneGeometry(1.17,.53),trainGlass[side<0?0:1],face*1.024,1.80,z);pane.rotation.y=face*Math.PI/2;
      box(g,.049,.085,1.24,face*1.004,2.02,z,C.cool);
      box(g,.052,.63,.039,face*1.031,1.81,z,C.steel);
     }
@@ -65,7 +116,26 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell}){
     box(g,1.54,.78,.06,0,1.78,z,C.ink);
     box(g,1.30,.53,.07,0,1.82,z*1.008,C.glass);
     for(const x of [-.65,.65])box(g,.30,.23,.07,x,.74,z*1.012,car===0?C.warm:C.coral);
+    if(car===0)for(const x of [-.65,.65])add(g,new T.PlaneGeometry(.87,.87),headBloom,x,.74,z+.074);
+
    }
+  }
+ }
+ // Window light is baked as soft pools so it also appears in the software renderer.
+ const spills=[];
+ const floorGlow=tex(88,48,(ctx,w,h)=>{
+  ctx.save();ctx.scale(w/h,1);
+  const r=ctx.createRadialGradient(h*.53,h*.5,2,h*.53,h*.5,h*.5);
+  r.addColorStop(0,'#b8ffeeeb');r.addColorStop(.41,'#83e5df8e');r.addColorStop(1,'#54c0b200');
+  ctx.fillStyle=r;ctx.fillRect(0,0,h,h);ctx.restore();
+ });
+ const lightPlane=new T.PlaneGeometry(2.06,1.65);
+ const lightMaterial=new T.MeshBasicMaterial({map:floorGlow,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+ for(const [i,side] of [-1,1].entries()){
+  for(let car=0;car<4;car++)for(const dz of [-2.20,0,2.20]){
+   const o=add(metro,lightPlane,lightMaterial,side*1.24,.027,0);
+   o.rotation.x=-Math.PI/2;
+   spills.push({o,i,dz:dz-car*6.65});
   }
  }
  // Three genuine open passages; reverse travel is back down the arrival platform.
@@ -97,6 +167,54 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell}){
  }
  for(const x of [-2.74,-.9,.9,2.74])box(hub,.25,3.1,.55,x,1.53,.08,C.stoneDark);
 
+ const junctionEffects=set.junctionEffects(concourse);
+ const rat=group(concourse);
+ const fur=mat('#655b61',.86),headFur=mat('#776973',.80),feetMat=mat('#af818e',.86),nose=mat('#322937',.72);
+ const eyeDot=mat('#201c29',.44), glint=glow('#cab8b5',.21);
+ shadow(rat,0,0,.74,.39);
+ const ratBody=group(rat);
+ ell(ratBody,0,.157,-.035,.139,.142,.252,fur);
+ ell(ratBody,0,.146,.194,.112,.101,.119,headFur);
+ ell(ratBody,0,.109,.281,.069,.059,.101,headFur);
+ ell(ratBody,0,.103,.355,.031,.031,.029,nose);
+ for(const side of [-1,1]){
+  const ear=ell(ratBody,side*.090,.238,.155,.045,.055,.023,fur);ear.rotation.z=-side*.25;
+  const inner=ell(ratBody,side*.091,.240,.173,.030,.041,.011,feetMat);inner.rotation.z=-side*.25;
+  ell(ratBody,side*.080,.166,.269,.021,.025,.018,eyeDot);
+  ell(ratBody,side*.086,.173,.279,.007,.008,.007,glint);
+ }
+ const paws=[];
+ for(const side of [-1,1])for(const z of [-.174,.127])paws.push(ell(ratBody,side*.102,.037,z,.036,.028,.063,feetMat));
+ const tailRoot=group(ratBody,0,.115,-.226);
+ const tailShape=[[0,0,0],[.035,-.066,-.095],[.085,-.066,-.226],[.065,-.055,-.386],[.011,-.054,-.475]];
+ const tailCurve=new T.CatmullRomCurve3(tailShape.map(p=>new T.Vector3(...p)));
+ const tailGeometry=new T.TubeGeometry(tailCurve,14,.021,5,false);
+ const tailPos=tailGeometry.attributes.position;
+ for(let ring=0;ring<=14;ring++){
+  const f=ring/14,anchor=tailCurve.getPointAt(f),width=1-.80*f;
+  for(let j=0;j<=5;j++){
+   const k=ring*6+j;
+   tailPos.setXYZ(k,anchor.x+(tailPos.getX(k)-anchor.x)*width,anchor.y+(tailPos.getY(k)-anchor.y)*width,anchor.z+(tailPos.getZ(k)-anchor.z)*width);
+  }
+ }
+ tailGeometry.computeVertexNormals();add(tailRoot,tailGeometry,feetMat,0,0,0);
+ rat.visible=false;
+ function updateJunction(time,reduced){
+  junctionEffects(time,reduced);
+  // Decorative only: its side is unrelated to the correct map answer.
+  const f=(time-1.15)/1.65;
+  rat.visible=!reduced&&f>=0&&f<=1;
+  if(!rat.visible)return false;
+  const x=-3.04+6.08*f,z=-4.38+.54*Math.sin(Math.PI*f)+.12*f;
+  rat.position.set(x,.012,z);
+  rat.rotation.y=Math.PI*.5-.19*Math.cos(f*Math.PI);
+  const stride=time*36;
+  ratBody.position.y=Math.abs(Math.sin(stride))*.037;
+  ratBody.rotation.x=Math.sin(stride)*.083;tailRoot.rotation.y=Math.sin(stride*.49)*.31;
+  for(let i=0;i<paws.length;i++)paws[i].rotation.x=Math.sin(stride+i*Math.PI*.5)*.57;
+  return true;
+ }
+
  const stairBays=[], stairSpread=1.18;
  box(stairs,5.3,.19,13,0,-.112,-3.7,C.stoneDark);
  box(stairs,5.4,.18,10,0,4.45,-3.8,C.roof);
@@ -120,11 +238,13 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell}){
    for(let i=0;i<3;i++)box(bay,.051,.69,.051,side*.84,.50+.445*i,-.60-1.09*i,C.steel);
   }
  }
- return {metro,stairs,concourse,hub,stairBays,stairSpread,
+ return {metro,stairs,concourse,hub,stairBays,stairSpread,updateJunction,
    update(travel,time){
     const t=((travel*2.85)%length+length)%length;
     modules.forEach((part,k)=>part.position.z=t-length*k-1);
+    set.motion(t,time);
     trains[0].position.z=((time*5.5+47)%48)-22;
     trains[1].position.z=23-((time*5.1+8)%48);
+    for(const {o,i,dz} of spills){o.position.z=trains[i].position.z+dz;o.visible=o.position.z<.95&&o.position.z>-22}
    }};
 }

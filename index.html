@@ -1,61 +1,74 @@
 <!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Detectives del mandarín · El laberinto zombi</title><meta name="description" content="Practica mandarín con un laberinto en primera persona.">
-<link rel="stylesheet" href="game.css?v=floating1">
+<link rel="stylesheet" href="game.css?v=1.0.0">
 <main>
-<header><div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="7" y="4.5" width="18" height="20" rx="5"/><path d="M8 14h16M12 24l-3 4m11-4 3 4M12 19h.01M20 19h.01"/></svg></div><div><p>DETECTIVES DEL MANDARÍN</p><h1>El laberinto zombi</h1></div></div><div class="headerTools"><button id="mapButton" hidden type="button" class="map-tool" aria-label="Mapa" title="Mapa"></button><button id="pause" class="quiet" hidden>Pausar</button></div></header>
-<section id="titleCard" class="start-screen" aria-labelledby="startTitle">
-<div class="hero"><img src="metro-cover.svg" width="800" height="345" alt=""><div class="linebadge">D</div><span> ESTACIÓN DETECTIVES</span></div><div class="startBody"><p class="eyebrow">HELLO HUAYU 5 · LECCIONES 4 Y 5</p>
-<h2 id="startTitle">¡Encuentra la salida!</h2>
-<p class="startLead">Escucha las pistas en mandarín y encuentra la salida. <strong>21 zombis · 7 cruces</strong></p>
-<div class="startOptions">
-<div class="seg" role="group" aria-label="Tipo de pista"><button data-mode="listen" aria-pressed="true">Escuchar chino</button><button data-mode="read" aria-pressed="false">Leer chino</button></div>
-<div class="seg" role="group" aria-label="Ritmo"><button data-speed="calm" aria-pressed="false">Práctica sin tiempo</button><button data-speed="run" aria-pressed="true">Con movimiento</button></div>
-</div>
-<button class="primary" id="start">Empezar misión</button>
-<details class="startHelp" id="startHelp"><summary>Cómo jugar</summary><ol class="tutorial">
-<li><span>Ahuyenta a los zombis</span><small>Toca el utensilio que pide el juego.</small></li>
-<li><span>Ubícate con el mapa</span><small>Cada tres zombis, abre el mapa y elige la frase de la flecha.</small></li>
-<li><span>Sube por la escalera</span><small>Toca la escalera de la lámpara o la ventana, según la pista.</small></li>
-<li><span>Recupera vida</span><small>Abre el cofre y elige la comida indicada para recuperar un corazón.</small></li>
-</ol></details></div>
+<header><div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="7" y="4.5" width="18" height="20" rx="5"/><path d="M8 14h16M12 24l-3 4m11-4 3 4M12 19h.01M20 19h.01"/></svg></div><div><p>DETECTIVES DEL MANDARÍN</p><h1>El laberinto zombi</h1></div></div><div class="headerTools"><button id="ambienceToggle" class="quiet" type="button" aria-pressed="true" aria-label="Sonido de los trenes" title="Sonido de los trenes" hidden>♪</button><button id="pause" class="quiet" hidden>Pausar</button></div></header>
+<section id="titleCard" class="start-screen" aria-label="El laberinto zombi">
+ <div class="menu-stage">
+  <div id="menuScene" aria-hidden="true" inert></div>
+  <div class="menu-shade" aria-hidden="true"></div><button class="quiet" id="menuSound" type="button" aria-pressed="true" aria-label="Sonido ambiental">Sonido: sí</button>
+  <div class="menu-station"><span aria-hidden="true">D</span> DETECTIVES DEL MANDARÍN</div>
+  <div class="menu-title" id="menuTitle">
+   <h1 id="startTitle">El laberinto <span>zombi</span></h1>
+   <p>Escucha las pistas en mandarín y encuentra la salida.</p>
+  </div>
+ </div>
+ <div id="menuDock" class="menu-dock">
+  <div class="menu-meta"><span>HELLO HUAYU 5 <b>·</b> LECCIONES 4 Y 5</span><span>21 zombis <b>·</b> 7 cruces</span></div>
+  <button class="primary" id="start" type="button">Empezar misión</button>
+  <button class="link" id="readGuide" type="button">Cómo jugar</button>
+ </div>
+ <section id="introCard" class="intro-card" role="dialog" aria-modal="true" aria-labelledby="introTitle" hidden>
+  <div class="intro-top"><div><p class="eyebrow">ANTES DE ENTRAR</p><h2 id="introTitle" tabindex="-1">Cómo jugar</h2></div><div id="introCount" class="intro-count" aria-hidden="true">3</div></div>
+  <ol class="intro-steps">
+   <li><strong>Ataca</strong><span>Escucha la pista y toca el utensilio correcto.</span></li>
+   <li><strong>Usa el mapa</strong><span>Cada 3 zombis, abre el mapa y toca la flecha para oír la dirección.</span></li>
+   <li><strong>Sube</strong><span>Elige la escalera de la lámpara o de la ventana.</span></li>
+   <li><strong>Recupera vida</strong><span>Abre el cofre y elige la comida que pide el juego.</span></li>
+  </ol>
+  <p class="intro-hearts">Empiezas con 5 corazones. Los errores pueden costarte vida.</p>
+  <div class="intro-actions"><button class="link" id="cancelIntro" type="button">Volver</button><button class="quiet" id="holdIntro" type="button">Leer con calma</button></div>
+ </section>
 </section>
 <div class="game" id="game" hidden>
 <section class="viewport" aria-label="Estación de metro en primera persona">
 <canvas id="view" width="950" height="540" aria-hidden="true"></canvas>
-<div class="hud"><span id="hearts" aria-label="Vida: 5 de 5">♥ ♥ ♥ ♥ ♥</span><span id="counter">0 / 21 zombis</span><span id="room">Tramo 1 / 7</span></div><div id="routeLine" aria-hidden="true"></div>
+<div class="hud"><span id="hearts" aria-label="Vida: 5 de 5">♥ ♥ ♥ ♥ ♥</span><span id="counter">0 / 21 zombis</span><span id="room">Tramo 1 / 7</span><button id="mapButton" hidden type="button" class="map-tool" aria-label="Mapa" title="Mapa"></button></div><div id="routeLine" aria-hidden="true"></div>
 <div id="threat" class="threat" hidden><span>Distancia del zombi</span><progress id="distance" max="18" value="18"></progress></div>
 <div id="landmarks" class="landmarks" role="group" aria-label="Escaleras de la estación" hidden></div>
 <button type="button" id="chestButton" class="chestButton" hidden><span>Abrir cofre</span></button>
 <section id="foodPanel" class="supplyPanel" aria-label="Comida del cofre" hidden><h3>ELIGE UNA COMIDA</h3><div id="food" class="slots"></div></section>
-<div id="reviewText" lang="zh-Hant" aria-hidden="true" hidden></div>
+<div id="reviewText" aria-hidden="true" hidden></div>
 <div id="damageFlash" aria-hidden="true"></div>
 <div id="overlay" class="overlay">
 
 <div id="mapCard" class="card mapcard" hidden>
 <p class="eyebrow">MAPA DEL METRO</p>
-<div id="mapArrow" role="img" class="maparrow"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 10 87 48H65v40H35V48H13Z"/></svg></div>
+<button type="button" id="mapArrow" class="maparrow" aria-label="Oír la dirección en chino"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 10 87 48H65v40H35V48H13Z"/></svg><span aria-hidden="true">Oír</span></button>
 <h2>¿Qué indica el mapa?</h2>
-<p>Elige la frase en chino que coincide con la flecha.</p><button class="link" id="togglePinyin" aria-expanded="false">Ver pinyin</button>
+<p>Toca la flecha para escuchar. Luego elige la frase.</p>
 <div id="directions" class="directions"></div><p id="mapNotice" role="status"></p>
 </div>
 <div id="pauseCard" class="card" hidden><h2>En pausa</h2><button id="resume" class="primary">Continuar</button><button id="restart" class="link">Volver al inicio</button></div>
 <div id="endCard" class="card" hidden><h2 id="endTitle"></h2><p id="endMandarin" lang="zh-Hant" hidden>你們成功了。</p><p id="endStats"></p><button class="primary" id="again">Jugar otra vez</button></div>
 </div></section>
 <section class="controls" aria-label="Pistas y mochila">
-<div class="clue"><div><p class="eyebrow">SISTEMA · <span id="phaseLabel">TU MISIÓN</span></p><h2 id="prompt" aria-live="polite">Abre camino con tus palabras.</h2><p id="translation"></p></div><div class="clueActions"><button id="sound" class="quiet" hidden>🔊 Oír pista</button><button id="hint" class="quiet" hidden>Ver pista</button><button id="supplyNext" class="primary" hidden>Continuar</button></div></div>
+<div class="clue"><div><p class="eyebrow">SISTEMA · <span id="phaseLabel">TU MISIÓN</span></p><h2 id="prompt" aria-live="polite">Abre camino con tus palabras.</h2><p id="translation"></p></div><div class="clueActions"><button id="sound" class="quiet" hidden>🔊 Oír pista</button><button id="supplyNext" class="primary" hidden>Continuar</button></div></div>
 <p id="message" role="status"></p>
 <div class="bag"><section id="gearPanel"><h3>UTENSILIOS <span>· Toca para lanzar</span></h3><div id="utensils" class="slots"></div></section></div>
 </section>
 </div>
-<footer>Vocabulario: <a target="_blank" rel="noopener noreferrer" href="https://quizlet.com/mx/1131727707/hello-huayu-5-l4-l5-vocabulary-pinyin-flash-cards/">Hello Huayu 5 · Quizlet</a> · <a target="_blank" rel="noopener noreferrer" href="https://quizlet.com/mx/608162001/hello-huayu-5-l4-sentence-flash-cards/">Frases de la lección 4</a> · <a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/Luigi/PrimeTTS">Audio sintetizado con PrimeTTS (mandarín de Taiwán)</a><br>Pronunciación de «carne»: 中華民國教育部 (Ministry of Education, R.O.C.), <a href="https://dict.concised.moe.edu.tw/dictView.jsp?ID=36009&amp;la=0&amp;powerMode=0" target="_blank" rel="noopener noreferrer">《國語辭典簡編本》</a> (archivo de audio 2014, versión 20260929) · <a href="https://creativecommons.org/licenses/by-nd/3.0/tw/" target="_blank" rel="noopener noreferrer">CC BY-ND 3.0 TW</a> · <a href="audio-clear/moe-terms.pdf" target="_blank" rel="noopener">Condiciones de uso</a> · <a href="audio-clear/foley-credits.txt" target="_blank" rel="noopener">Créditos de efectos grabados (CC0)</a></footer>
+<footer>Vocabulario: <a target="_blank" rel="noopener noreferrer" href="https://quizlet.com/mx/1131727707/hello-huayu-5-l4-l5-vocabulary-pinyin-flash-cards/">Hello Huayu 5 · Quizlet</a> · <a target="_blank" rel="noopener noreferrer" href="https://quizlet.com/mx/608162001/hello-huayu-5-l4-sentence-flash-cards/">Frases de la lección 4</a> · Versión 1.0 · Grabaciones de voz originales · <a href="audio-clear/foley-credits.txt" target="_blank" rel="noopener">Créditos de efectos</a></footer>
+<audio data-train="right" src="sfx/trial-train-pass-v2.mp3" preload="auto" hidden></audio>
+<audio data-train="left" src="sfx/trial-train-pass-v2.mp3" preload="auto" hidden></audio>
 <audio id="voice" preload="none" hidden></audio>
 <audio id="fxRight" src="sfx/ding-dong.wav" preload="auto" hidden></audio>
 <audio id="fxWrong" src="sfx/puff.wav" preload="auto" hidden></audio>
-<audio data-utensil-sfx="spoon" src="sfx/utensil-spoon.wav?v=recorded1" preload="auto" hidden></audio>
-<audio data-utensil-sfx="fork" src="sfx/utensil-fork.wav?v=recorded1" preload="auto" hidden></audio>
-<audio data-utensil-sfx="knife" src="sfx/utensil-knife.wav?v=recorded1" preload="auto" hidden></audio>
-<audio data-utensil-sfx="cup" src="sfx/utensil-cup.wav?v=recorded1" preload="auto" hidden></audio>
-<audio data-utensil-sfx="plate" src="sfx/utensil-plate.wav?v=recorded1" preload="auto" hidden></audio>
-<audio data-zombie-sfx src="sfx/zombie-1.wav" preload="auto" hidden></audio>
+<audio data-utensil-sfx="spoon" src="sfx/trial-spoon.mp3" preload="auto" hidden></audio>
+<audio data-utensil-sfx="fork" src="sfx/trial-fork.mp3" preload="auto" hidden></audio>
+<audio data-utensil-sfx="knife" src="sfx/trial-knife.mp3" preload="auto" hidden></audio>
+<audio data-utensil-sfx="cup" src="sfx/trial-plate.mp3" preload="auto" hidden></audio>
+<audio data-utensil-sfx="plate" src="sfx/trial-plate.mp3" preload="auto" hidden></audio>
+<audio data-zombie-sfx src="sfx/trial-zombie.mp3" preload="auto" hidden></audio>
 <audio data-zombie-sfx src="sfx/zombie-2.wav" preload="auto" hidden></audio>
 <audio data-zombie-sfx src="sfx/zombie-3.wav" preload="auto" hidden></audio>
-</main><script src="game.js?v=recorded1" defer></script></html>
+</main><script src="game.js?v=1.0.0" defer></script></html>
