@@ -7,9 +7,13 @@ de juego, historial de estudiantes ni servicios de analítica en el código.
 
 ## Jugar · 開始遊戲
 
-[Abre El laberinto zombi (v1.1.0)](https://shou5025.github.io/detectives-del-mandarin/).
+[Abre El laberinto zombi (v1.1.1)](https://shou5025.github.io/detectives-del-mandarin/).
 
 Escucha las pistas, elige los utensilios y usa el mapa en los cruces. La misión termina después de ahuyentar a 21 zombis y seguir la última indicación.
+
+## Novedades en la versión 1.1.1
+
+Iluminación más contrastada en el andén, con haces de luz cálidos y fríos, luces de los trenes y sombras suaves.
 
 ## Novedades en la versión 1.1.0
 

@@ -1,7 +1,7 @@
 import {buildStairAir} from './stair-air.mjs?v=gust2';
 import {setupWater} from './water-surface.mjs?v=water3';
 import * as T from './vendor/three.module.min.js';
-import {buildMetro} from './metro.mjs?v=station-webs1';
+import {buildMetro} from './metro.mjs?v=station-light3';
 import {MeshCanvasRenderer} from './software-world.mjs?v=water4';
 
 export function createWorld(viewport, landmarkLayer){
@@ -89,7 +89,23 @@ export function createWorld(viewport, landmarkLayer){
 
 
  const zgroup=group(scene);
- shadow(zgroup,0,.1,1.65,.93);
+ const contact=shadow(zgroup,0,.1,1.44,.78);
+ contact.position.y=.046;
+ // A soft ground silhouette cast away from the nearest ceiling fixture.
+ const castMap=tex(112,176,(c,w,h)=>{
+  c.filter='blur(3px)';c.fillStyle='#080e1be0';
+  const oval=(x,y,rx,ry)=>{c.beginPath();c.ellipse(x*w,y*h,rx*w,ry*h,0,0,Math.PI*2);c.fill()};
+  oval(.50,.24,.265,.174);oval(.50,.50,.163,.178);
+  oval(.32,.50,.082,.168);oval(.68,.50,.082,.168);
+  oval(.40,.75,.081,.153);oval(.60,.75,.081,.153);
+  c.filter='none';c.globalCompositeOperation='destination-in';
+  const g=c.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,'#0002');g.addColorStop(.34,'#0009');g.addColorStop(.82,'#000f');g.addColorStop(1,'#0002');
+  c.fillStyle=g;c.fillRect(0,0,w,h);
+ });
+ const castMat=new T.MeshBasicMaterial({map:castMap,transparent:true,opacity:.68,depthWrite:false,toneMapped:false});
+ const cast=add(scene,new T.PlaneGeometry(1.45,2.40),castMat,0,.052,0);
+ cast.rotation.x=-Math.PI/2;
  const actor=group(zgroup);
  const torso=round(actor,.75,.78,.42,.09,0,1.07,.02,M.hoodie);
  round(actor,.65,.31,.39,.075,0,.70,.022,M.denim);
@@ -357,6 +373,21 @@ export function createWorld(viewport, landmarkLayer){
     actor.rotation.set(-.11*rush,actor.rotation.y*(1-rush),-.065*rush);
     head.rotation.z-=.058*rush;
     arms.forEach((arm,i)=>{arm.rotation.x-=1.02*rush;arm.rotation.z+=(i?1:-1)*.13*rush});
+   }
+   cast.visible=metro.metro.visible&&zgroup.visible&&rush<.70;
+   if(cast.visible){
+    const bay=5.6, offset=((s.travel*2.85)%bay+bay)%bay-.73;
+    const u=(zgroup.position.z-offset)/bay, near=offset+Math.round(u)*bay;
+    // Near the midpoint use a short, weaker cast rather than snapping a long shadow.
+    const shade=Math.max(0,1-1.8*Math.abs(u-Math.round(u)));
+    const toward=zgroup.position.z-near;
+    const side=zgroup.position.x-.36;
+    const dx=side*.71, dz=toward*.68;
+    const len=Math.min(1.65,Math.hypot(dx,dz));
+    cast.scale.y=.36+len*.47;
+    cast.rotation.z=Math.atan2(dx,-dz);
+    cast.position.set(zgroup.position.x+dx*.42,.052,zgroup.position.z+dz*.42);
+    castMat.opacity=(.31+.37*shade)*(1-rush);
    }
    costume.visible=!!cine;
    trainKey.intensity=cine&&!junction&&!landmark?(s.reduced?3:2.0+2.5*Math.pow(Math.max(0,Math.cos(s.railTime*5.5/2.2*Math.PI*2)),4)):0;

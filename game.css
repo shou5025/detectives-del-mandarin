@@ -268,3 +268,6 @@ main:has(#titleCard:not([hidden]))>header{display:none}
 .roach-step.step-b{animation-direction:alternate-reverse}
 .roach-feelers{transform-origin:67% 50%;animation-duration:.125s}
 @keyframes roach-stride{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+
+/* Grade the 3D picture only: all UI, captions and feedback retain their colors. */
+.viewport canvas{filter:brightness(.80) contrast(1.11) saturate(1.08)}

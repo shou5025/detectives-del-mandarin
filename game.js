@@ -48,7 +48,7 @@ const playScene=viewport.parentElement,menuScene=$('menuScene');
 const isMenu=()=>phase==='home'||phase==='intro';
 let lastMenuDraw=-1, introDue=Infinity,introLeft=3000;
 let world=null;
-import('./world.mjs?v=station-webs1').then(({createWorld})=>{
+import('./world.mjs?v=station-light3').then(({createWorld})=>{
  try { world=createWorld(viewport,$('landmarks')); }
  catch { viewport.classList.remove('render3d'); }
 }).catch(()=>{});
@@ -57,13 +57,13 @@ function renderWorld(){
  if(isMenu()){
   const time=reduced ? .42 :clock-railZero;
   try{return world.render({phase:'attract',clock:time,railTime:time,age:0,travel:0,turn:0,advance:0,paused:false,reduced,opening})}
-  catch {world=null;viewport.classList.remove('render3d');return false;}
+  catch (error) {console.warn('3D renderer fallback:',error);world=null;viewport.classList.remove('render3d');return false;}
  }
  const advance=Math.min(1,age/limit);
  const turn=nudge*Math.max(0,1-(clock-nudgeAt)/.9);
  if(shot&&shot.approach===undefined)shot.approach=(shot.size-.63)/2.20;
  try{return world.render({phase,clock,railTime:clock-railZero,age,travel,turn,shot,advance,paused,reduced,direction:direction?.id,stairSide,opening,zombieRush:zombieRush()})}
- catch {world=null;viewport.classList.remove('render3d');return false;}
+ catch (error) {console.warn('3D renderer fallback:',error);world=null;viewport.classList.remove('render3d');return false;}
 }
 
 const limit=18, maxHP=5, goal=opening?3:21, gateInterval=3, totalBranches=goal/gateInterval;

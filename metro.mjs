@@ -1,3 +1,4 @@
+import {stationLight} from './station-light.mjs?v=3';
 import {buildOpeningStage,makeStationCladding} from './opening-stage.mjs?v=column-width1';
 import {platformArt} from './platform-art.mjs?v=column-width1';
 // Shared geometry for the WebGL and software paths. All distances are in world units.
@@ -10,6 +11,7 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
  };
  const metro=group(scene), concourse=group(scene), stairs=group(scene);
  const modules=[], length=5.6;
+ const light=stationLight({T,tex,add});
  const opening=buildOpeningStage(metro,{T,tex,add,group});
  // A tuft of old silk supported by the top and outside edges, not screen-fixed.
  const webTexture=tex(192,176,(c,w,h)=>{
@@ -80,6 +82,7 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
   box(g,10.62,.23,.31,0,3.68,-length/2+.28,C.dark);
   box(g,2.77,.11,.72,0,3.55,.27,C.blue);
   box(g,2.50,.05,.51,0,3.47,.27,k%3===1?C.warm:C.cool);
+  if(k<6)light.fixture(g,k%3,k%3===1?-.46:.15,.27);
   if(k%3===0){
    box(g,2.05,.41,.14,0,2.98,-1.40,C.ink);
    decal(g,k===0?'M · ANDÉN 01':'M · LÍNEA D',0,2.98,-1.316,1.99,.40,'#ffe2a6','#19384c');
@@ -197,18 +200,9 @@ export function buildMetro(scene,{group,box,round,decal,mat,glow,ell,tex,add,T,w
  }
  // Window light is baked as soft pools so it also appears in the software renderer.
  const spills=[];
- const floorGlow=tex(88,48,(ctx,w,h)=>{
-  ctx.save();ctx.scale(w/h,1);
-  const r=ctx.createRadialGradient(h*.53,h*.5,2,h*.53,h*.5,h*.5);
-  r.addColorStop(0,'#b8ffeeeb');r.addColorStop(.41,'#83e5df8e');r.addColorStop(1,'#54c0b200');
-  ctx.fillStyle=r;ctx.fillRect(0,0,h,h);ctx.restore();
- });
- const lightPlane=new T.PlaneGeometry(2.06,1.65);
- const lightMaterial=new T.MeshBasicMaterial({map:floorGlow,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
  for(const [i,side] of [-1,1].entries()){
   for(let car=0;car<4;car++)for(const dz of [-2.20,0,2.20]){
-   const o=add(metro,lightPlane,lightMaterial,side*1.24,.027,0);
-   o.rotation.x=-Math.PI/2;
+   const o=light.windowSpill(metro,i,side*1.28);
    spills.push({o,i,dz:dz-car*6.65});
   }
  }
